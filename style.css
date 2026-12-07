@@ -467,16 +467,31 @@ a { color: inherit; }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 4px 10px;
   font-family: var(--font-display);
-  font-size: .8rem;
+  font-size: .82rem;
   font-weight: 600;
   cursor: pointer;
   color: var(--plum);
-  transition: background .2s, transform .2s, color .2s;
+  transition: background .2s, transform .2s, color .2s, box-shadow .2s;
 }
 .hud-btn:hover { background: var(--tan-soft); transform: scale(1.05); }
-.hud-finish:hover { background: var(--plum); color: #fff; }
+.hud-finish {
+  background: linear-gradient(135deg, var(--plum), var(--plum-dark));
+  color: #fff;
+  border: 1.5px solid var(--tan);
+  padding: 5px 15px;
+  font-size: .86rem;
+  letter-spacing: .2px;
+  box-shadow: 0 5px 14px rgba(96, 45, 68, 0.32);
+}
+.hud-finish:hover {
+  background: linear-gradient(135deg, var(--plum-light), var(--plum));
+  color: #fff;
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 8px 18px rgba(96, 45, 68, 0.42);
+}
+.hud-finish:active { transform: scale(.97); }
 
 .legend {
   list-style: none; padding: 0; margin: 0;
@@ -568,23 +583,66 @@ a { color: inherit; }
 }
 .toast.show { opacity: 1; translate: -50% 0; }
 
-/* ---------- responsive fallback for tablets/mobile/short viewports ---------- */
+/* ---------- responsive layout for tablets/mobile/short viewports ---------- */
 @media (max-width: 980px), (max-height: 600px) {
   html, body { height: auto; overflow: auto; }
-  .app-shell { height: auto; min-height: 100dvh; }
-  .top-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    padding: 12px 12px 24px;
+    gap: 12px;
+  }
+  .top-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 14px; }
   .brand-wrap { justify-content: space-between; }
-  .product-pointers { justify-content: space-between; flex-wrap: wrap; }
-  .pointer-item { flex: 1 1 160px; }
-  .pointer-btn { width: 100%; justify-content: space-between; }
-  .pointer-pop { left: 0; right: auto; width: 100%; min-width: 220px; }
-  .main-grid { grid-template-columns: 1fr; }
-  .game-wrap { min-height: 420px; }
+  .logo-img { height: clamp(38px, 6vw, 50px); }
+  .product-pointers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pointer-item { min-width: 0; }
+  .pointer-btn { width: 100%; justify-content: space-between; padding: 6px 10px; gap: 6px; }
+  .pointer-pop { left: 50%; right: auto; transform: translate(-50%, -8px) scale(.97); width: min(260px, 86vw); }
+  .pointer-pop::before { right: auto; left: 50%; margin-left: -6px; }
+  .pointer-item.open .pointer-pop { transform: translate(-50%, 0) scale(1); }
+  .main-grid { grid-template-columns: 1fr; gap: 14px; }
+  .right-panel { order: -1; padding: 14px; }
+  .game-wrap { height: clamp(360px, 56vh, 460px); min-height: 360px; flex: none; }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
+  .product-pointers { gap: 6px; }
+  .pointer-btn { padding: 6px 8px; border-radius: 12px; }
+  .pointer-icon { width: 26px; height: 22px; }
+  .pointer-text strong { font-size: .78rem; }
+  .pointer-text small { display: none; }
+  .pointer-caret { font-size: .7rem; margin-left: 0; }
+  .pointer-item:first-child .pointer-pop { left: 0; transform: translateY(-8px) scale(.97); }
+  .pointer-item:first-child .pointer-pop::before { left: 24px; margin-left: 0; }
+  .pointer-item:first-child.open .pointer-pop { transform: translateY(0) scale(1); }
+  .pointer-item:last-child .pointer-pop { left: auto; right: 0; transform: translateY(-8px) scale(.97); }
+  .pointer-item:last-child .pointer-pop::before { left: auto; right: 24px; margin-left: 0; }
+  .pointer-item:last-child.open .pointer-pop { transform: translateY(0) scale(1); }
+
+  .game-header { flex-direction: column; align-items: stretch; gap: 8px; }
+  .game-title-wrap { justify-content: space-between; }
+  .hud {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-radius: 14px;
+    padding: 8px 10px;
+    gap: 6px;
+    font-size: .84rem;
+  }
+  .hud-finish { padding: 6px 14px; font-size: .85rem; }
+  .legend { gap: 5px; }
+  .legend li { font-size: .72rem; padding: 2px 8px 2px 4px; }
+  .legend-icon { width: 22px; height: 22px; }
+  .game-wrap { height: clamp(340px, 54vh, 430px); min-height: 340px; }
+
+  .left-panel { padding: 16px 14px; gap: 14px; }
+  .hero-block h1 { font-size: 1.85rem; }
   .input-row { flex-direction: column; }
+  .input-row .btn { width: 100%; }
   .reward { flex-wrap: wrap; }
+  .mini-footer { flex-direction: column; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
