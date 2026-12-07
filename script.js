@@ -8,9 +8,10 @@
   const CONFIG = {
     launchDate: '2027-01-15T00:00:00+05:00', // launch date & time (with timezone)
     unlockScore: 500,                         // points needed to win 10% OFF
+    roundSeconds: 180,                        // round duration in seconds (3 mins)
     discountCode: 'WISE10',                   // 10% discount code
     subscribeEndpoint: 'subscribe.php',       // notify-me email form endpoint
-    claimEndpoint: 'claim_reward.php'         // winner name + email DB endpoint
+    claimEndpoint: 'claim_reward.php'         // player name + email DB endpoint
   };
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -355,13 +356,16 @@
   const wrap = $('#gameWrap');
   const overlay = $('#overlay');
   const ui = {
-    score: $('#score'), best: $('#best'), combo: $('#combo'), pauseBtn: $('#pauseBtn'),
+    score: $('#score'), best: $('#best'), combo: $('#combo'), timer: $('#timer'),
+    pauseBtn: $('#pauseBtn'), finishBtn: $('#finishBtn'),
     ovDefault: $('#ovDefault'), ovClaim: $('#ovClaim'),
     title: $('#ovTitle'), text: $('#ovText'), start: $('#startBtn'),
     toast: $('#toast'), reward: $('#reward'),
+    claimTitle: $('#claimTitle'), claimIntro: $('#claimIntro'),
     claimForm: $('#claimForm'), claimName: $('#claimName'), claimEmail: $('#claimEmail'),
     claimBtn: $('#claimBtn'), claimMsg: $('#claimMsg'),
-    claimSuccess: $('#claimSuccess'), claimCodeText: $('#claimCodeText'),
+    claimSuccess: $('#claimSuccess'), claimDoneMsg: $('#claimDoneMsg'),
+    claimCodeRow: $('#claimCodeRow'), claimCodeText: $('#claimCodeText'),
     claimCopyBtn: $('#claimCopyBtn'), playAgainBtn: $('#playAgainBtn')
   };
 
@@ -371,12 +375,14 @@
     mode: 'pointer' // 'pointer' | 'keys'
   };
   let items = [], birds = [], pops = [], sparks = [];
-  let state = 'idle'; // idle | running | paused | won
-  let score = 0, combo = 0, mult = 1, spawnIn = 0;
+  let state = 'idle'; // idle | running | paused | finished
+  let score = 0, combo = 0, mult = 1, spawnIn = 0, timeLeft = CONFIG.roundSeconds;
   let last = 0, raf = 0, shake = 0, flash = 0, bagPulse = 0;
   let best = store.get('qw_best', 0);
   const keys = { left: false, right: false };
   ui.best.textContent = best;
+  const formatTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  ui.timer.textContent = formatTime(CONFIG.roundSeconds);
 
   function resize() {
     const r = wrap.getBoundingClientRect();
@@ -495,15 +501,15 @@
   function onCatch(it) {
     const t = TYPES[it.type];
     if (t.bad) {
-      score = 0;
-      ui.score.textContent = 0; bump(ui.score);
+      score = Math.max(0, score - 10);
+      ui.score.textContent = score; bump(ui.score);
       setCombo(0);
-      shake = 18; flash = 1; bagPulse = -1;
+      shake = 16; flash = 1; bagPulse = -1;
       wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
-      addPop(it.x, it.y, 'Egg! Score → 0', '#D93B4E');
+      addPop(it.x, it.y, '-10 🥚', '#D93B4E');
       burstSparks(it.x, it.y, '#F5C43D', 12);
       burstSparks(it.x, it.y, '#FFFFFF', 10);
-      toast('🥚 Splat! Score reset to 0');
+      toast('🥚 Splat! −10 points');
       if (navigator.vibrate) navigator.vibrate(90);
       return;
     }
@@ -521,11 +527,25 @@
     addPop(it.x, it.y - 10, `+${gained}`, t.color);
     burstSparks(it.x, it.y, t.color, 10);
     if (score >= CONFIG.unlockScore) {
-      completeGame();
+      completeGame(true);
     }
   }
 
+  function updateTimerDisplay() {
+    const secs = Math.max(0, Math.ceil(timeLeft));
+    ui.timer.textContent = formatTime(secs);
+    ui.timer.classList.toggle('low', state === 'running' && secs <= 15);
+  }
+
   function update(dtSec) {
+    // 0. Round timer
+    timeLeft = Math.max(0, timeLeft - dtSec);
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      completeGame(score >= CONFIG.unlockScore);
+      return;
+    }
+
     // 1. Spawn goodies
     spawnIn -= dtSec;
     if (spawnIn <= 0) {
@@ -731,13 +751,25 @@
     overlay.classList.remove('hidden');
   }
 
-  function completeGame() {
-    state = 'won';
+  function completeGame(won) {
+    state = 'finished';
     cancelAnimationFrame(raf);
     keys.left = keys.right = false;
+    updateTimerDisplay();
     render();
-    burstAt(wrap, 150, 1.2);
-    toast('🎉 500 Points! You won 10% OFF!');
+
+    if (won) {
+      burstAt(wrap, 150, 1.2);
+      toast('🎉 500 Points! You won 10% OFF!');
+      ui.claimTitle.textContent = '🎉 500 Points! You Won 10% OFF!';
+      ui.claimIntro.innerHTML = 'Enter your name and email to save your win and unlock your <b>10% discount code</b>.';
+      ui.claimBtn.textContent = 'Save & Unlock 10% Code';
+    } else {
+      toast(`Game complete! Final score: ${score}`);
+      ui.claimTitle.textContent = 'Game Complete! 🛍️';
+      ui.claimIntro.innerHTML = `You scored <b>${score}</b> points! Enter your name and email to save your score — reach <b>${CONFIG.unlockScore}</b> to win <b>10% OFF</b>.`;
+      ui.claimBtn.textContent = 'Save My Score';
+    }
 
     ui.ovDefault.hidden = true;
     ui.ovClaim.hidden = false;
@@ -752,12 +784,13 @@
   function startGame() {
     items = []; birds = []; pops = []; sparks = [];
     score = 0; mult = 1; bagPulse = 0;
+    timeLeft = CONFIG.roundSeconds;
     setCombo(0);
     ui.score.textContent = 0;
+    updateTimerDisplay();
     spawnIn = 0.35;
     player.x = player.tx = W / 2;
     player.vx = 0; player.tilt = 0;
-    // Start with 3 birds already entering the sky
     for (let i = 0; i < 3; i++) birds.push(createBird(false));
     run();
   }
@@ -806,8 +839,13 @@
   ui.start.addEventListener('click', () => (state === 'paused' ? run() : startGame()));
   ui.playAgainBtn.addEventListener('click', startGame);
   ui.pauseBtn.addEventListener('click', () => (state === 'running' ? pause() : state === 'paused' ? run() : state === 'idle' ? startGame() : null));
+  ui.finishBtn.addEventListener('click', () => {
+    if (state === 'running' || state === 'paused') {
+      completeGame(score >= CONFIG.unlockScore);
+    }
+  });
 
-  // Claim 10% reward form (saves name + email to MySQL DB)
+  // Completion form (saves name + email + score to MySQL DB every time)
   ui.claimForm.addEventListener('submit', async e => {
     e.preventDefault();
     const name = ui.claimName.value.trim();
@@ -835,14 +873,21 @@
       const res = await fetch(CONFIG.claimEndpoint, { method: 'POST', body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.message || 'Could not save your details.');
-      const code = data.code || CONFIG.discountCode;
-      store.set('qw_unlocked_500', true);
-      store.set('qw_code', code);
-      showReward(code);
-      ui.claimCodeText.textContent = code;
+
+      ui.claimDoneMsg.textContent = data.message || 'Your score has been saved!';
+      if (data.won && data.code) {
+        store.set('qw_unlocked_500', true);
+        store.set('qw_code', data.code);
+        showReward(data.code);
+        ui.claimCodeText.textContent = data.code;
+        ui.claimCodeRow.hidden = false;
+        burstAt(ui.ovClaim, 110, 1.1);
+      } else {
+        ui.claimCodeRow.hidden = true;
+        burstAt(ui.ovClaim, 55, .8);
+      }
       ui.claimForm.hidden = true;
       ui.claimSuccess.hidden = false;
-      burstAt(ui.ovClaim, 110, 1.1);
     } catch (err) {
       ui.claimMsg.textContent = err.message && err.message !== 'Failed to fetch'
         ? err.message

@@ -192,8 +192,10 @@
           <div class="hud">
             <div class="hud-item">Score <b id="score">0</b></div>
             <div class="hud-item combo" id="combo" title="Catch 5 in a row to boost your multiplier">x1</div>
+            <div class="hud-item timer" id="timer" title="Time remaining">3:00</div>
             <div class="hud-item">Best <b id="best">0</b></div>
-            <button type="button" class="hud-pause" id="pauseBtn" title="Pause game (P)" aria-label="Pause game">⏸</button>
+            <button type="button" class="hud-btn" id="pauseBtn" title="Pause game (P)" aria-label="Pause game">⏸</button>
+            <button type="button" class="hud-btn hud-finish" id="finishBtn" title="Finish game & save score">Finish</button>
           </div>
         </div>
 
@@ -202,7 +204,7 @@
           <li><canvas class="legend-icon" data-type="clutch"></canvas><span>Clutch <b>+10</b></span></li>
           <li><canvas class="legend-icon" data-type="pencil"></canvas><span>Pencil <b>+5</b></span></li>
           <li><canvas class="legend-icon" data-type="star"></canvas><span>Sticker <b>+25</b></span></li>
-          <li class="legend-bad"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>Reset 0</b></span></li>
+          <li class="legend-bad"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>−10</b></span></li>
         </ul>
 
         <div class="game-wrap" id="gameWrap">
@@ -210,22 +212,23 @@
           <div class="game-overlay" id="overlay">
             <div class="overlay-card" id="ovDefault">
               <h3 id="ovTitle">Ready to shop wisely?</h3>
-              <p id="ovText">Move your basket with the mouse, finger, or ← → keys.<br>Dodge the bird eggs — each egg resets your score to <b>0</b>!<br>Hit <b>500</b> points to win a <b>10% OFF</b> code.</p>
+              <p id="ovText">Move your basket with the mouse, finger, or ← → keys.<br>Dodge the bird eggs — each egg deducts <b>10</b> points!<br>Hit <b>500</b> points to win a <b>10% OFF</b> code.</p>
               <button id="startBtn" class="btn btn-primary" type="button">▶ Start game</button>
             </div>
 
             <div class="overlay-card claim-card" id="ovClaim" hidden>
-              <h3>🎉 500 Points! You Won 10% OFF!</h3>
+              <h3 id="claimTitle">🎉 500 Points! You Won 10% OFF!</h3>
               <p id="claimIntro">Enter your name and email to save your win and unlock your 10% discount code.</p>
               <form id="claimForm" class="claim-form" novalidate>
                 <input type="text" name="name" id="claimName" placeholder="Your name" autocomplete="name" required aria-label="Your name">
                 <input type="email" name="email" id="claimEmail" placeholder="you@example.com" autocomplete="email" required aria-label="Your email">
                 <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-                <button type="submit" class="btn btn-primary" id="claimBtn">Unlock 10% Code</button>
+                <button type="submit" class="btn btn-primary" id="claimBtn">Save &amp; Unlock 10% Code</button>
                 <p class="form-msg" id="claimMsg" role="status" aria-live="polite"></p>
               </form>
               <div class="claim-success" id="claimSuccess" hidden>
-                <div class="code-row claim-code-row">
+                <p class="claim-done-msg" id="claimDoneMsg"></p>
+                <div class="code-row claim-code-row" id="claimCodeRow">
                   <code id="claimCodeText">WISE10</code>
                   <button type="button" class="btn btn-small" id="claimCopyBtn">Copy</button>
                 </div>

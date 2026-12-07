@@ -431,13 +431,13 @@ a { color: inherit; }
 .game-goal strong { color: var(--plum); }
 
 .hud {
-  display: flex; align-items: center; gap: 14px;
-  padding: 6px 14px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: var(--plum-soft);
   border: 1px solid var(--border);
   font-family: var(--font-display);
-  font-size: .92rem;
+  font-size: .88rem;
   color: var(--plum);
 }
 .hud b { font-size: 1.08rem; color: var(--plum-dark); margin-left: 4px; display: inline-block; }
@@ -453,17 +453,30 @@ a { color: inherit; }
   background: linear-gradient(135deg, var(--plum), var(--tan-dark));
   color: #fff; border-color: transparent; transform: scale(1.08);
 }
-.hud-pause {
+.timer {
+  padding: 2px 9px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-weight: 700; font-size: .84rem; color: var(--plum);
+  min-width: 46px; text-align: center;
+}
+.timer.low {
+  background: var(--danger); color: #fff; border-color: transparent;
+  animation: bump .6s ease infinite;
+}
+.hud-btn {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 2px 9px;
-  font-size: .85rem;
+  padding: 3px 9px;
+  font-family: var(--font-display);
+  font-size: .8rem;
+  font-weight: 600;
   cursor: pointer;
   color: var(--plum);
-  transition: background .2s, transform .2s;
+  transition: background .2s, transform .2s, color .2s;
 }
-.hud-pause:hover { background: var(--tan-soft); transform: scale(1.06); }
+.hud-btn:hover { background: var(--tan-soft); transform: scale(1.05); }
+.hud-finish:hover { background: var(--plum); color: #fff; }
 
 .legend {
   list-style: none; padding: 0; margin: 0;
@@ -539,7 +552,8 @@ a { color: inherit; }
 }
 .claim-form input:focus { border-color: var(--plum); background: var(--surface); }
 .claim-form .form-msg { margin: 2px 0 0; min-height: 1.2em; }
-.claim-success { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px; }
+.claim-success { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 8px; }
+.claim-done-msg { margin: 0 !important; font-weight: 500; color: var(--success) !important; font-size: .86rem; }
 .claim-code-row { justify-content: center; }
 .claim-code-row code { font-size: 1.25rem; padding: 6px 16px; }
 

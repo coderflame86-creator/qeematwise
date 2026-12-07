@@ -1,4 +1,7 @@
+db_config.php
 data/subscribers.csv
+data/game_players.csv
+data/db_error.log
 *.log
 .DS_Store
 Thumbs.db
