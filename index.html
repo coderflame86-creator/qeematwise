@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QeematWise — Coming Soon | Men's Wallets, Women's Clutches &amp; Kids Stationery</title>
+  <meta name="description" content="QeematWise is launching soon! Stylish men's wallets, elegant women's clutches and fun cartoon-printed stationery for kids. Play our mini-game while you wait.">
+  <meta name="theme-color" content="#602D44">
+  <meta property="og:title" content="QeematWise — Coming Soon">
+  <meta property="og:description" content="Smart picks, wise prices. Men's wallets, women's clutches &amp; kids' cartoon stationery.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23602D44'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23BB916F' font-family='Arial' font-weight='bold'%3EQ%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <div class="bg-blobs" aria-hidden="true">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- ============ TOP BAR: LOGO + PRODUCT AREA POINTERS ============ -->
+    <header class="top-bar">
+      <div class="brand-wrap">
+        <a class="logo" href="#" aria-label="QeematWise home">
+          <img src="logo.png" alt="QeematWise" class="logo-img">
+        </a>
+        <span class="pill"><span class="dot"></span> Coming Soon</span>
+      </div>
+
+      <nav class="product-pointers" aria-label="Upcoming product areas">
+        <div class="pointer-item">
+          <button type="button" class="pointer-btn" data-interest="wallets" aria-expanded="false">
+            <span class="pointer-icon">
+              <svg viewBox="0 0 40 32" aria-hidden="true">
+                <rect x="2" y="4" width="36" height="24" rx="5" fill="#602D44"/>
+                <rect x="5" y="7" width="30" height="18" rx="3" fill="none" stroke="#BB916F" stroke-width="1.2" stroke-dasharray="3 2"/>
+                <rect x="21" y="11" width="17" height="10" rx="3" fill="#421D2E"/>
+                <circle cx="27" cy="16" r="2.2" fill="#BB916F"/>
+              </svg>
+            </span>
+            <span class="pointer-text">
+              <strong>Men's Wallets</strong>
+              <small>Slim &amp; classic</small>
+            </span>
+            <span class="pointer-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="pointer-pop" role="region" aria-label="Men's Wallets sneak peek">
+            <h4>Men's Wallets</h4>
+            <ul>
+              <li>Classic bi-fold &amp; tri-fold</li>
+              <li>Slim card holders</li>
+              <li>Everyday carry essentials</li>
+              <li>Gift-ready picks for him</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pointer-item">
+          <button type="button" class="pointer-btn" data-interest="clutches" aria-expanded="false">
+            <span class="pointer-icon">
+              <svg viewBox="0 0 40 32" aria-hidden="true">
+                <rect x="2" y="7" width="36" height="20" rx="6" fill="#8A4565"/>
+                <path d="M4 9 Q20 26 36 9 Z" fill="#602D44"/>
+                <circle cx="20" cy="17" r="2.6" fill="#BB916F"/>
+              </svg>
+            </span>
+            <span class="pointer-text">
+              <strong>Women's Clutches</strong>
+              <small>Party &amp; chic</small>
+            </span>
+            <span class="pointer-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="pointer-pop" role="region" aria-label="Women's Clutches sneak peek">
+            <h4>Women's Clutches</h4>
+            <ul>
+              <li>Party &amp; evening clutches</li>
+              <li>Everyday chic styles</li>
+              <li>Trendy colours &amp; finishes</li>
+              <li>Gift-ready picks for her</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pointer-item">
+          <button type="button" class="pointer-btn" data-interest="stationery" aria-expanded="false">
+            <span class="pointer-icon">
+              <svg viewBox="0 0 40 32" aria-hidden="true">
+                <g transform="rotate(-25 20 16)">
+                  <rect x="4" y="13" width="5" height="6" rx="1.5" fill="#D98BA0"/>
+                  <rect x="9" y="13" width="3" height="6" fill="#C7C2C8"/>
+                  <rect x="12" y="13" width="18" height="6" fill="#BB916F"/>
+                  <path d="M30 13 L37 16 L30 19 Z" fill="#F0D8C0"/>
+                  <path d="M34.5 14.9 L37 16 L34.5 17.1 Z" fill="#602D44"/>
+                </g>
+                <path d="M31 3 l1.5 3 3.3.4 -2.5 2.2 .7 3.3 -3 -1.8 -3 1.8 .7 -3.3 -2.5 -2.2 3.3-.4z" fill="#BB916F"/>
+              </svg>
+            </span>
+            <span class="pointer-text">
+              <strong>Kids Stationery</strong>
+              <small>Cartoon prints</small>
+            </span>
+            <span class="pointer-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="pointer-pop" role="region" aria-label="Kids Stationery sneak peek">
+            <h4>Kids Cartoon Stationery</h4>
+            <ul>
+              <li>Cartoon pencils &amp; erasers</li>
+              <li>Fun pencil pouches</li>
+              <li>Notebooks &amp; sticker packs</li>
+              <li>Back-to-school bundles</li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <!-- ============ MAIN SINGLE-VIEW SPLIT ============ -->
+    <main class="main-grid">
+      <!-- LEFT: COUNTDOWN + NOTIFY FORM -->
+      <section class="left-panel" aria-label="Launch countdown and email signup">
+        <div class="hero-block">
+          <h1>Smart picks,<br><span class="grad">wise prices.</span></h1>
+          <p class="lead">
+            Our store is getting its final stitches. Leave your email for launch-day offers — and play on the right to unlock a surprise!
+          </p>
+        </div>
+
+        <div class="countdown-block">
+          <div class="countdown" id="countdown" aria-label="Countdown to launch">
+            <div class="cd-box"><span id="cd-days">00</span><small>Days</small></div>
+            <div class="cd-box"><span id="cd-hours">00</span><small>Hours</small></div>
+            <div class="cd-box"><span id="cd-mins">00</span><small>Mins</small></div>
+            <div class="cd-box"><span id="cd-secs">00</span><small>Secs</small></div>
+          </div>
+          <p class="live-msg" id="liveMsg" hidden>🎉 We're live! Refresh soon to start shopping.</p>
+        </div>
+
+        <div class="notify-card" id="notify">
+          <h2>Be the first to know 💌</h2>
+          <p>Pick what you're excited for and we'll ping you the moment we open.</p>
+
+          <form id="notifyForm" novalidate>
+            <div class="chips" role="group" aria-label="I'm interested in">
+              <label class="chip"><input type="checkbox" name="interests[]" value="wallets"><span>👛 Wallets</span></label>
+              <label class="chip"><input type="checkbox" name="interests[]" value="clutches"><span>👝 Clutches</span></label>
+              <label class="chip"><input type="checkbox" name="interests[]" value="stationery"><span>✏️ Stationery</span></label>
+            </div>
+            <div class="input-row">
+              <input type="email" name="email" id="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email address">
+              <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="btn btn-primary" id="notifyBtn">Notify me</button>
+            </div>
+            <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="reward" id="reward" hidden>
+          <span class="reward-emoji" aria-hidden="true">🎁</span>
+          <div class="reward-body">
+            <strong>10% OFF code unlocked!</strong>
+            <small>Save it for launch day.</small>
+          </div>
+          <div class="code-row">
+            <code id="codeText">WISE10</code>
+            <button id="copyBtn" type="button" class="btn btn-small">Copy</button>
+          </div>
+        </div>
+
+        <footer class="mini-footer">
+          <div class="socials">
+            <a href="#" aria-label="Facebook">Facebook</a>
+            <a href="#" aria-label="Instagram">Instagram</a>
+            <a href="#" aria-label="TikTok">TikTok</a>
+            <a href="#" aria-label="WhatsApp">WhatsApp</a>
+          </div>
+          <span>© <span id="year">2026</span> QeematWise.com</span>
+        </footer>
+      </section>
+
+      <!-- RIGHT: INTERACTIVE MINI-GAME -->
+      <section class="right-panel" id="play" aria-label="Catch the Wise Deals mini-game">
+        <div class="game-header">
+          <div class="game-title-wrap">
+            <h2>Catch the Wise Deals 🛍️</h2>
+            <span class="game-goal">Reach <strong id="unlockScoreText">500</strong> pts for <strong>10% OFF</strong></span>
+          </div>
+          <div class="hud">
+            <div class="hud-item">Score <b id="score">0</b></div>
+            <div class="hud-item combo" id="combo" title="Catch 5 in a row to boost your multiplier">x1</div>
+            <div class="hud-item">Best <b id="best">0</b></div>
+            <button type="button" class="hud-pause" id="pauseBtn" title="Pause game (P)" aria-label="Pause game">⏸</button>
+          </div>
+        </div>
+
+        <ul class="legend">
+          <li><canvas class="legend-icon" data-type="wallet"></canvas><span>Wallet <b>+10</b></span></li>
+          <li><canvas class="legend-icon" data-type="clutch"></canvas><span>Clutch <b>+10</b></span></li>
+          <li><canvas class="legend-icon" data-type="pencil"></canvas><span>Pencil <b>+5</b></span></li>
+          <li><canvas class="legend-icon" data-type="star"></canvas><span>Sticker <b>+25</b></span></li>
+          <li class="legend-bad"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>Reset 0</b></span></li>
+        </ul>
+
+        <div class="game-wrap" id="gameWrap">
+          <canvas id="game" tabindex="0" aria-label="Catch the Wise Deals game"></canvas>
+          <div class="game-overlay" id="overlay">
+            <div class="overlay-card" id="ovDefault">
+              <h3 id="ovTitle">Ready to shop wisely?</h3>
+              <p id="ovText">Move your basket with the mouse, finger, or ← → keys.<br>Dodge the bird eggs — each egg resets your score to <b>0</b>!<br>Hit <b>500</b> points to win a <b>10% OFF</b> code.</p>
+              <button id="startBtn" class="btn btn-primary" type="button">▶ Start game</button>
+            </div>
+
+            <div class="overlay-card claim-card" id="ovClaim" hidden>
+              <h3>🎉 500 Points! You Won 10% OFF!</h3>
+              <p id="claimIntro">Enter your name and email to save your win and unlock your 10% discount code.</p>
+              <form id="claimForm" class="claim-form" novalidate>
+                <input type="text" name="name" id="claimName" placeholder="Your name" autocomplete="name" required aria-label="Your name">
+                <input type="email" name="email" id="claimEmail" placeholder="you@example.com" autocomplete="email" required aria-label="Your email">
+                <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button type="submit" class="btn btn-primary" id="claimBtn">Unlock 10% Code</button>
+                <p class="form-msg" id="claimMsg" role="status" aria-live="polite"></p>
+              </form>
+              <div class="claim-success" id="claimSuccess" hidden>
+                <div class="code-row claim-code-row">
+                  <code id="claimCodeText">WISE10</code>
+                  <button type="button" class="btn btn-small" id="claimCopyBtn">Copy</button>
+                </div>
+                <button type="button" class="btn btn-primary" id="playAgainBtn">↻ Play again</button>
+              </div>
+            </div>
+          </div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
