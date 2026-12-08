@@ -647,7 +647,12 @@
   const archery = {
     bowX: 0, bowY: 0,
     angle: -0.32, targetAngle: -0.32,
-    power: 1,
+    charging: false,
+    charge: 0,        // 0..1 while holding
+    chargeDir: 1,     // oscillates if held past 100%
+    lastPower: 0.55,
+    wind: 0,          // horizontal wind acceleration (-70..+70 * S)
+    windTimer: 12,
     cooldown: 0,
     time: 0,
     clouds: [],
@@ -702,14 +707,16 @@
 
     archery.arrows = [];
     archery.people = [];
-    const activities = ['jog', 'balloon', 'walk', 'ball', 'jog', 'walk', 'wave'];
-    for (let i = 0; i < 7; i++) {
+    const activities = ['jog', 'balloon', 'walk', 'jog', 'ball', 'walk', 'jog', 'wave'];
+    for (let i = 0; i < 8; i++) {
       archery.people.push(createParkPerson(activities[i], true, i));
     }
     archery.parkBirds = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       archery.parkBirds.push(createParkBird(true, i));
     }
+    archery.wind = (Math.random() < .5 ? -1 : 1) * (25 + Math.random() * 40);
+    archery.windTimer = 14;
     archery.personRespawn = 0;
     archery.birdRespawn = 0;
   }
@@ -717,18 +724,18 @@
   function createParkBird(onScreen = false, idx = 0) {
     const dir = idx % 2 === 0 ? 1 : -1;
     const pal = PARK_BIRD_PALETTES[(Math.random() * PARK_BIRD_PALETTES.length) | 0];
-    const s = (14 + Math.random() * 4) * S;
+    const s = (15 + Math.random() * 4.5) * S;
     const x = onScreen
-      ? (W * 0.28 + Math.random() * W * 0.62)
+      ? (W * 0.24 + Math.random() * W * 0.66)
       : (dir > 0 ? -s * 2 : W + s * 2);
-    // Fly right across the mid-sky flight path between bow and tree canopies!
-    const y = H * (0.24 + (idx % 4) * 0.085 + Math.random() * 0.03);
+    // Fly across the full mid-to-upper sky right between bow and tree canopies
+    const y = H * (0.20 + (idx % 5) * 0.078 + Math.random() * 0.025);
     return {
       x, y, dir,
-      speed: (75 + Math.random() * 65) * S,
+      speed: (95 + Math.random() * 85) * S,
       s,
       wingPhase: Math.random() * Math.PI * 2,
-      bobAmp: (5 + Math.random() * 6) * S,
+      bobAmp: (6 + Math.random() * 7) * S,
       bodyColor: pal.body,
       wingColor: pal.wing
     };
@@ -737,18 +744,16 @@
   function createParkPerson(activity, onScreen = false, idx = 0) {
     const acts = ['jog', 'walk', 'balloon', 'ball', 'wave'];
     const act = activity || acts[(Math.random() * acts.length) | 0];
-    // Span from mid-park (right in front of the arrow arc!) all the way across the trees
-    const minX = W * 0.30;
+    const minX = W * 0.26;
     const maxX = W * 0.94;
     const dir = Math.random() < .5 ? 1 : -1;
     const x = onScreen
-      ? (minX + ((idx + 0.5) / 7) * (maxX - minX))
-      : (Math.random() < .5 ? W + 24 * S : W * 0.28);
-    // Higher hill & mid-park lanes so visitors cross right in front of low/mid shots!
-    const lanes = [0.64, 0.68, 0.72, 0.76, 0.80, 0.70, 0.75];
+      ? (minX + ((idx + 0.5) / 8) * (maxX - minX))
+      : (Math.random() < .5 ? W + 24 * S : W * 0.26);
+    const lanes = [0.62, 0.66, 0.70, 0.74, 0.78, 0.68, 0.72, 0.76];
     const laneY = H * (lanes[idx % lanes.length] + (Math.random() - 0.5) * 0.02);
-    const speed = act === 'jog' ? (68 + Math.random() * 34) * S
-      : (act === 'walk' || act === 'balloon') ? (38 + Math.random() * 28) * S
+    const speed = act === 'jog' ? (82 + Math.random() * 44) * S
+      : (act === 'walk' || act === 'balloon') ? (48 + Math.random() * 34) * S
       : 0;
     return {
       x, y: laneY,
@@ -759,7 +764,7 @@
       shirt: SHIRT_COLORS[(Math.random() * SHIRT_COLORS.length) | 0],
       hair: HAIR_COLORS[(Math.random() * HAIR_COLORS.length) | 0],
       balloon: BALLOON_COLS[(Math.random() * BALLOON_COLS.length) | 0],
-      scale: (0.98 + Math.random() * 0.22) * S
+      scale: (1.0 + Math.random() * 0.22) * S
     };
   }
 
@@ -780,22 +785,30 @@
     });
   }
 
-  function archeryGravity() { return 460 * S; }
-  function archerySpeed()   { return (540 + archery.power * 260) * S; }
+  function archeryGravity() { return 540 * S; }
+  function archerySpeed(pwr) { return (300 + pwr * 620) * S; }
 
   function aimArcheryAt(px, py) {
     const dx = Math.max(24, px - archery.bowX);
     const dy = py - archery.bowY;
-    // Slight upward lead so clicking directly on a tree fruit arcs cleanly into it
-    const dist = Math.hypot(dx, dy);
-    const lead = clamp(dist / Math.max(W, 300) * 0.24, 0.04, 0.26);
-    archery.targetAngle = clamp(Math.atan2(dy, dx) - lead, -1.15, 0.32);
-    archery.power = clamp(dist / (W * 0.78), 0.45, 1.0);
+    archery.targetAngle = clamp(Math.atan2(dy, dx), -1.22, 0.32);
   }
 
-  function fireArrow() {
-    if (state !== 'running' || activeGame !== 'archery' || archery.cooldown > 0) return;
-    const sp = archerySpeed();
+  function startBowCharge() {
+    if (state !== 'running' || activeGame !== 'archery' || archery.cooldown > 0 || archery.charging) return;
+    archery.charging = true;
+    archery.charge = 0.12;
+    archery.chargeDir = 1;
+  }
+
+  function releaseBowShot() {
+    if (state !== 'running' || activeGame !== 'archery' || !archery.charging) return;
+    const pwr = clamp(archery.charge, 0.15, 1.0);
+    archery.charging = false;
+    archery.lastPower = pwr;
+    archery.charge = 0;
+
+    const sp = archerySpeed(pwr);
     const ang = archery.angle;
     archery.arrows.push({
       x: archery.bowX + Math.cos(ang) * 26 * S,
@@ -804,7 +817,7 @@
       vy: Math.sin(ang) * sp,
       ang
     });
-    archery.cooldown = 0.34;
+    archery.cooldown = 0.42;
     burstSparks(archery.bowX + Math.cos(ang) * 22 * S, archery.bowY + Math.sin(ang) * 22 * S, '#BB916F', 5);
   }
 
@@ -819,20 +832,40 @@
     archery.time += dtSec;
     archery.cooldown = Math.max(0, archery.cooldown - dtSec);
 
+    // Charge power meter while holding button / touch / Space
+    if (archery.charging) {
+      archery.charge += archery.chargeDir * 1.15 * dtSec;
+      if (archery.charge >= 1) {
+        archery.charge = 1;
+        archery.chargeDir = -1;
+      } else if (archery.charge <= 0.15) {
+        archery.charge = 0.15;
+        archery.chargeDir = 1;
+      }
+    }
+
+    // Shifting park breeze
+    archery.windTimer -= dtSec;
+    if (archery.windTimer <= 0) {
+      archery.wind = (Math.random() < .5 ? -1 : 1) * (20 + Math.random() * 55);
+      archery.windTimer = 11 + Math.random() * 7;
+    }
+
     // Keyboard aim
-    if (keys.up)   archery.targetAngle = clamp(archery.targetAngle - 1.35 * dtSec, -1.15, 0.32);
-    if (keys.down) archery.targetAngle = clamp(archery.targetAngle + 1.35 * dtSec, -1.15, 0.32);
+    if (keys.up)   archery.targetAngle = clamp(archery.targetAngle - 1.35 * dtSec, -1.22, 0.32);
+    if (keys.down) archery.targetAngle = clamp(archery.targetAngle + 1.35 * dtSec, -1.22, 0.32);
     archery.angle += (archery.targetAngle - archery.angle) * (1 - Math.exp(-16 * dtSec));
 
-    // Clouds drift
+    // Clouds drift with wind
     archery.clouds.forEach(cl => {
-      cl.x += cl.sp * dtSec;
+      cl.x += (cl.sp + archery.wind * 0.25 * S) * dtSec;
       if (cl.x > W + cl.s * 2.5) cl.x = -cl.s * 2.5;
+      if (cl.x < -cl.s * 2.5) cl.x = W + cl.s * 2.5;
     });
 
-    // Fruits sway & regrow
+    // Fruits sway faster & regrow slower
     archery.fruits.forEach(f => {
-      f.swayPhase += 2.2 * dtSec;
+      f.swayPhase += 3.4 * dtSec;
       if (!f.alive) {
         f.respawn -= dtSec;
         if (f.respawn <= 0) {
@@ -841,45 +874,45 @@
           f.grow = 0.05;
         }
       } else if (f.grow < 1) {
-        f.grow = Math.min(1, f.grow + 3.2 * dtSec);
+        f.grow = Math.min(1, f.grow + 2.8 * dtSec);
       }
     });
 
     // Park visitors walking / jogging / activities across mid-to-right park
-    const minPX = W * 0.28, maxPX = W * 0.95;
+    const minPX = W * 0.25, maxPX = W * 0.95;
     archery.people.forEach(p => {
-      p.phase += (p.act === 'jog' ? 10 : p.speed > 0 ? 6.5 : 4.2) * dtSec;
+      p.phase += (p.act === 'jog' ? 11 : p.speed > 0 ? 7.2 : 4.5) * dtSec;
       if (p.speed > 0) {
         p.x += p.dir * p.speed * dtSec;
         if (p.x < minPX) { p.x = minPX; p.dir = 1; }
         if (p.x > maxPX) { p.x = maxPX; p.dir = -1; }
       }
     });
-    if (archery.people.length < 6) {
+    if (archery.people.length < 7) {
       archery.personRespawn -= dtSec;
       if (archery.personRespawn <= 0) {
         archery.people.push(createParkPerson(null, false, archery.people.length));
-        archery.personRespawn = 2.0;
+        archery.personRespawn = 1.6;
       }
     }
 
     // Friendly park birds flying across the arrow trajectory
     archery.parkBirds.forEach(b => {
       b.x += b.dir * b.speed * dtSec;
-      b.wingPhase += 13 * dtSec;
+      b.wingPhase += 14 * dtSec;
       if (b.dir > 0 && b.x > W + b.s * 2.5) {
         b.x = -b.s * 2.2;
-        b.y = H * (0.24 + Math.random() * 0.32);
+        b.y = H * (0.20 + Math.random() * 0.36);
       } else if (b.dir < 0 && b.x < -b.s * 2.5) {
         b.x = W + b.s * 2.2;
-        b.y = H * (0.24 + Math.random() * 0.32);
+        b.y = H * (0.20 + Math.random() * 0.36);
       }
     });
-    if (archery.parkBirds.length < 4) {
+    if (archery.parkBirds.length < 6) {
       archery.birdRespawn -= dtSec;
       if (archery.birdRespawn <= 0) {
         archery.parkBirds.push(createParkBird(false, archery.parkBirds.length));
-        archery.birdRespawn = 2.2;
+        archery.birdRespawn = 1.8;
       }
     }
 
@@ -903,10 +936,12 @@
       return false;
     }
 
-    // Arrows physics & collisions
+    // Arrows physics & collisions (gravity + subtle park wind)
     const g = archeryGravity();
+    const wx = archery.wind * S;
     for (let i = archery.arrows.length - 1; i >= 0; i--) {
       const a = archery.arrows[i];
+      a.vx += wx * dtSec;
       a.vy += g * dtSec;
       a.x += a.vx * dtSec;
       a.y += a.vy * dtSec;
@@ -948,15 +983,15 @@
       }
       if (hit) continue;
 
-      // 3. Check hit on tree product-fruits
+      // 3. Check hit on tree product-fruits (tighter hitbox & slower respawn)
       for (const f of archery.fruits) {
-        if (!f.alive || f.grow < 0.45) continue;
-        const fx = f.x + Math.sin(f.swayPhase) * 3 * S;
-        const fy = f.y + Math.cos(f.swayPhase * 0.7) * 2 * S;
-        const hitR = 22 * S;
+        if (!f.alive || f.grow < 0.55) continue;
+        const fx = f.x + Math.sin(f.swayPhase) * 5 * S;
+        const fy = f.y + Math.cos(f.swayPhase * 0.8) * 3 * S;
+        const hitR = 17 * S;
         if (Math.hypot(tipX - fx, tipY - fy) <= hitR) {
           f.alive = false;
-          f.respawn = 1.6 + Math.random() * 1.4;
+          f.respawn = 2.4 + Math.random() * 1.5;
           archery.arrows.splice(i, 1);
           const t = TYPES[f.type];
           addPoints(t.pts, fx, fy, t.color);
@@ -1110,8 +1145,8 @@
     ctx.translate(bx, by);
     ctx.rotate(archery.angle);
 
-    // Bowstring
-    const pull = archery.cooldown > 0 ? 0 : 7 * S;
+    // Bowstring (pulls visibly further back as power charges!)
+    const pull = archery.cooldown > 0 ? 0 : (archery.charging ? (4 + archery.charge * 18) * S : 4 * S);
     ctx.strokeStyle = '#FFF8F0'; ctx.lineWidth = 2 * S;
     ctx.beginPath();
     ctx.moveTo(4 * S, -24 * S);
@@ -1133,6 +1168,48 @@
     if (archery.cooldown <= 0) {
       drawArrowShape(ctx, 8 * S - pull, 0, 0);
     }
+    ctx.restore();
+
+    // Arrow Speed / Power Gauge right below the archer
+    const barW = 74 * S, barH = 11 * S;
+    const barX = clamp(bx - barW * 0.5, 10 * S, W - barW - 10 * S);
+    const barY = by + 44 * S;
+    const displayPwr = archery.charging ? archery.charge : archery.lastPower;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(43, 21, 32, 0.72)';
+    rr(ctx, barX - 2, barY - 2, barW + 4, barH + 4, 7 * S);
+    ctx.fill();
+
+    const pGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    pGrad.addColorStop(0, '#66BB6A');
+    pGrad.addColorStop(0.55, '#FFD166');
+    pGrad.addColorStop(1, '#EF5350');
+    ctx.fillStyle = pGrad;
+    ctx.globalAlpha = archery.charging ? 1 : 0.45;
+    rr(ctx, barX, barY, Math.max(4, barW * displayPwr), barH, 5 * S);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 ${10 * S}px Fredoka, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(archery.charging ? `⚡ ${Math.round(archery.charge * 100)}%` : 'HOLD TO CHARGE', barX + barW * 0.5, barY + barH + 4 * S);
+    ctx.restore();
+
+    // Subtle Wind indicator in top-left sky
+    const windLvl = Math.max(1, Math.min(3, Math.round(Math.abs(archery.wind) / 24)));
+    const windArrow = archery.wind >= 0 ? '→'.repeat(windLvl) : '←'.repeat(windLvl);
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    rr(ctx, 12 * S, 12 * S, 96 * S, 24 * S, 12 * S);
+    ctx.fill();
+    ctx.fillStyle = '#431D2F';
+    ctx.font = `600 ${11.5 * S}px Fredoka, sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`🍃 Wind ${windArrow}`, 20 * S, 24 * S);
     ctx.restore();
   }
 
@@ -1220,8 +1297,8 @@
     // 3. Hanging product-fruits on trees
     archery.fruits.forEach(f => {
       if (!f.alive) return;
-      const fx = f.x + Math.sin(f.swayPhase) * 3 * S;
-      const fy = f.y + Math.cos(f.swayPhase * 0.7) * 2 * S;
+      const fx = f.x + Math.sin(f.swayPhase) * 5 * S;
+      const fy = f.y + Math.cos(f.swayPhase * 0.8) * 3 * S;
       // Tiny twig
       ctx.strokeStyle = '#6D4C41'; ctx.lineWidth = 2 * S;
       ctx.beginPath(); ctx.moveTo(f.x, f.y - 16 * S); ctx.lineTo(fx, fy - 4 * S); ctx.stroke();
@@ -1229,9 +1306,9 @@
       ctx.save();
       ctx.translate(fx, fy);
       ctx.scale(f.grow, f.grow);
-      ctx.rotate(Math.sin(f.swayPhase) * 0.12);
+      ctx.rotate(Math.sin(f.swayPhase) * 0.16);
       ctx.shadowColor = 'rgba(20, 60, 20, 0.25)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
-      const sz = (f.type === 'pencil' ? 20 : 17) * S;
+      const sz = (f.type === 'pencil' ? 18 : 15) * S;
       TYPES[f.type].draw(ctx, sz);
       ctx.restore();
     });
@@ -1370,10 +1447,12 @@
       timeLeft = CONFIG.archerySeconds;
       updateTimerDisplay();
       archery.angle = archery.targetAngle = -0.32;
-      archery.power = 0.8;
+      archery.charging = false;
+      archery.charge = 0;
+      archery.lastPower = 0.55;
       archery.cooldown = 0.15;
       setupArcheryScene();
-      toast('🏹 Aim at the tree products — watch out for visitors & birds!');
+      toast('🏹 Hold & release to charge arrow power — watch the wind!');
     } else {
       items = []; birds = [];
       timeLeft = CONFIG.roundSeconds;
@@ -1569,13 +1648,23 @@
     const p = pointerPos(e);
     if (activeGame === 'archery') {
       aimArcheryAt(p.x, p.y);
-      archery.angle = archery.targetAngle; // snap smoothly on direct tap/click
-      fireArrow();
+      archery.angle = archery.targetAngle;
+      startBowCharge();
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
     } else {
       player.mode = 'pointer';
       player.tx = p.x;
       if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
     }
+  });
+  addEventListener('pointerup', () => {
+    if (state === 'running' && activeGame === 'archery' && archery.charging) {
+      releaseBowShot();
+    }
+  });
+  addEventListener('pointercancel', () => {
+    archery.charging = false;
+    archery.charge = 0;
   });
 
   // Keyboard controls for both games
@@ -1584,8 +1673,11 @@
     if (activeGame === 'archery') {
       if (['ArrowUp', 'w', 'W'].includes(e.key)) { keys.up = true; e.preventDefault(); }
       if (['ArrowDown', 's', 'S'].includes(e.key)) { keys.down = true; e.preventDefault(); }
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fireArrow(); }
-      if (['p', 'P', 'Escape'].includes(e.key)) pause();
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!e.repeat) startBowCharge();
+      }
+      if (['p', 'P', 'Escape'].includes(e.key)) { archery.charging = false; pause(); }
     } else {
       if (['ArrowLeft', 'a', 'A'].includes(e.key)) { keys.left = true; player.mode = 'keys'; e.preventDefault(); }
       if (['ArrowRight', 'd', 'D'].includes(e.key)) { keys.right = true; player.mode = 'keys'; e.preventDefault(); }
@@ -1597,6 +1689,9 @@
     if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
     if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.up = false;
     if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = false;
+    if ((e.key === ' ' || e.key === 'Enter') && state === 'running' && activeGame === 'archery' && archery.charging) {
+      releaseBowShot();
+    }
   });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
