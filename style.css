@@ -28,8 +28,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
   margin: 0;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  overflow-x: hidden;
 }
 body {
   font-family: var(--font-body);
@@ -50,23 +50,21 @@ a { color: inherit; }
   pointer-events: none; z-index: 120;
 }
 
-/* ---------- subtle ambient blobs ---------- */
+/* ---------- subtle ambient blobs (zero-blur GPU-friendly gradients) ---------- */
 .bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.blob {
-  position: absolute; border-radius: 50%; filter: blur(90px); opacity: .22;
-}
-.b1 { width: 380px; height: 380px; background: var(--tan); top: -120px; left: -80px; }
-.b2 { width: 420px; height: 420px; background: var(--plum); bottom: -160px; right: -100px; }
+.blob { position: absolute; border-radius: 50%; opacity: .32; }
+.b1 { width: 520px; height: 520px; top: -160px; left: -120px; background: radial-gradient(circle, rgba(187,145,111,.45) 0%, transparent 70%); }
+.b2 { width: 560px; height: 560px; bottom: -180px; right: -140px; background: radial-gradient(circle, rgba(96,45,68,.35) 0%, transparent 70%); }
 
-/* ---------- single-view shell ---------- */
+/* ---------- page shell ---------- */
 .app-shell {
-  height: 100dvh;
-  max-width: 1460px;
+  min-height: 100dvh;
+  max-width: 1320px;
   margin: 0 auto;
-  padding: clamp(10px, 1.6vh, 20px) clamp(14px, 2.2vw, 32px);
+  padding: clamp(12px, 1.8vh, 22px) clamp(14px, 2.2vw, 32px) 28px;
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: clamp(10px, 1.6vh, 18px);
+  grid-template-rows: auto auto;
+  gap: clamp(14px, 2vh, 20px);
 }
 
 /* ---------- top bar & product area pointers ---------- */
@@ -76,8 +74,7 @@ a { color: inherit; }
   justify-content: space-between;
   gap: 16px;
   padding: 10px 18px;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -211,28 +208,31 @@ a { color: inherit; }
   color: var(--tan); font-weight: 700;
 }
 
-/* ---------- main 2-column split ---------- */
+/* ---------- main vertical layout: game on top, brand + notify below ---------- */
 .main-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 42%) 1fr;
-  gap: clamp(14px, 2vw, 24px);
-  min-height: 0;
-  height: 100%;
+  grid-template-columns: 1fr;
+  gap: clamp(16px, 2.2vh, 24px);
 }
 
-/* ---------- left panel: countdown + notify form ---------- */
+/* ---------- bottom panel: "Smart picks, wise prices." + countdown + notify ---------- */
 .left-panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(10px, 1.5vh, 16px);
-  padding: clamp(16px, 2.2vh, 26px) clamp(18px, 2vw, 28px);
+  order: 2;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  align-items: start;
+  gap: 16px 28px;
+  padding: clamp(20px, 2.6vh, 30px) clamp(20px, 2.4vw, 32px);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  min-height: 0;
 }
+.hero-block { grid-column: 1; }
+.countdown-block { grid-column: 1; }
+.notify-card { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.reward { grid-column: 1 / -1; }
+.mini-footer { grid-column: 1 / -1; }
 
 .hero-block h1 {
   font-size: clamp(1.9rem, 3.2vw, 2.85rem);
@@ -404,8 +404,9 @@ a { color: inherit; }
 .socials a { text-decoration: none; font-weight: 500; transition: color .2s; }
 .socials a:hover { color: var(--plum); }
 
-/* ---------- right panel: mini-game ---------- */
+/* ---------- top panel: mini-game ---------- */
 .right-panel {
+  order: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -414,8 +415,6 @@ a { color: inherit; }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  min-height: 0;
-  height: 100%;
 }
 
 .game-header {
@@ -514,8 +513,7 @@ a { color: inherit; }
 
 .game-wrap {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  height: clamp(410px, 62vh, 560px);
   width: 100%;
   border-radius: 16px;
   overflow: hidden;
@@ -598,7 +596,7 @@ a { color: inherit; }
 .game-choice.choice-park .choice-cta { background: #388E3C; }
 
 .ov-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.rules-card { max-width: 460px; width: 100%; padding: 20px 22px; }
+.rules-card { max-width: 580px; width: 100%; padding: 20px 22px; }
 .rules-list {
   list-style: none;
   padding: 0;
@@ -612,16 +610,17 @@ a { color: inherit; }
   align-items: center;
   gap: 10px;
   font-size: .84rem;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--muted);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 8px 12px;
+  white-space: nowrap;
 }
 .rules-list li b { color: var(--plum); }
-.rule-badge { font-size: 1.15rem; flex-shrink: 0; }
-.rule-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.rule-badge { font-size: 1.1rem; flex-shrink: 0; }
+.rule-inline { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
 .rule-chip {
   display: inline-flex; align-items: center; gap: 3px;
   background: var(--surface); border: 1px solid var(--border);
@@ -689,7 +688,9 @@ a { color: inherit; }
   .pointer-pop::before { right: auto; left: 50%; margin-left: -6px; }
   .pointer-item.open .pointer-pop { transform: translate(-50%, 0) scale(1); }
   .main-grid { grid-template-columns: 1fr; gap: 14px; }
-  .right-panel { order: -1; padding: 14px; }
+  .left-panel { grid-template-columns: 1fr; gap: 14px; }
+  .hero-block, .countdown-block, .notify-card { grid-column: 1; grid-row: auto; }
+  .right-panel { padding: 14px; }
   .game-wrap { height: clamp(360px, 56vh, 460px); min-height: 360px; flex: none; }
 }
 
@@ -728,6 +729,8 @@ a { color: inherit; }
   .hero-block h1 { font-size: 1.85rem; }
   .game-choices { grid-template-columns: 1fr; }
   .select-card { padding: 16px 14px; }
+  .rules-list li { white-space: normal; }
+  .rule-inline { flex-wrap: wrap; }
   .input-row { flex-direction: column; }
   .input-row .btn { width: 100%; }
   .reward { flex-wrap: wrap; }

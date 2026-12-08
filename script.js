@@ -481,8 +481,11 @@
       `<span class="${i < lives ? '' : 'lost'}">❤️</span>`
     ).join('');
   }
-  function updateTimerDisplay() {
+  let lastDisplayedSec = -1;
+  function updateTimerDisplay(force = false) {
     const secs = Math.max(0, Math.ceil(timeLeft));
+    if (!force && secs === lastDisplayedSec) return;
+    lastDisplayedSec = secs;
     ui.timer.textContent = formatTime(secs);
     ui.timer.classList.toggle('low', state === 'running' && secs <= 15);
   }
@@ -739,13 +742,16 @@
     cooldown: 0,
     time: 0,
     clouds: [],
+    mountain: null,
     trees: [],
     fruits: [],
     arrows: [],
     people: [],
     parkBirds: [],
     personRespawn: 0,
-    birdRespawn: 0
+    birdRespawn: 0,
+    bgCanvas: null,
+    bgDirty: true
   };
 
   function setupArcheryScene() {
@@ -761,6 +767,14 @@
       { x: W * 0.69, trunkBaseY: H * 0.75, trunkW: 26 * S, canopyY: H * 0.39, r: Math.min(W * 0.145, H * 0.23) },
       { x: W * 0.87, trunkBaseY: H * 0.77, trunkW: 28 * S, canopyY: H * 0.42, r: Math.min(W * 0.145, H * 0.23) }
     ];
+    // Mountain obstacle between archer (left) and trees (right) — blocks direct flat shots
+    archery.mountain = {
+      x: W * 0.36,
+      leftX: W * 0.22,
+      rightX: W * 0.50,
+      baseY: H * 0.73,
+      peakY: H * 0.37
+    };
 
     // 9 hanging product-fruit slots (including lower branches right above park visitors)
     const slots = [
@@ -794,6 +808,7 @@
     for (let i = 0; i < 6; i++) {
       archery.people.push(createParkPerson(activities[i], true, i));
     }
+    archery.people.sort((a, b) => a.y - b.y);
     archery.parkBirds = [];
     for (let i = 0; i < 4; i++) {
       archery.parkBirds.push(createParkBird(true, i));
@@ -802,6 +817,7 @@
     archery.windTimer = 18;
     archery.personRespawn = 0;
     archery.birdRespawn = 0;
+    archery.bgDirty = true;
   }
 
   function createParkBird(onScreen = false, idx = 0) {
@@ -811,7 +827,7 @@
     const x = onScreen
       ? (W * 0.26 + Math.random() * W * 0.64)
       : (dir > 0 ? -s * 2 : W + s * 2);
-    const y = H * (0.22 + (idx % 4) * 0.085 + Math.random() * 0.025);
+    const y = H * (0.14 + (idx % 4) * 0.062 + Math.random() * 0.02);
     return {
       x, y, dir,
       speed: (72 + Math.random() * 54) * S,
@@ -826,12 +842,12 @@
   function createParkPerson(activity, onScreen = false, idx = 0) {
     const acts = ['jog', 'walk', 'balloon', 'ball', 'wave'];
     const act = activity || acts[(Math.random() * acts.length) | 0];
-    const minX = W * 0.30;
+    const minX = W * 0.52;
     const maxX = W * 0.94;
     const dir = Math.random() < .5 ? 1 : -1;
     const x = onScreen
       ? (minX + ((idx + 0.5) / 6) * (maxX - minX))
-      : (Math.random() < .5 ? W + 24 * S : W * 0.30);
+      : (Math.random() < .5 ? W + 24 * S : W * 0.52);
     const lanes = [0.66, 0.70, 0.74, 0.78, 0.72, 0.76];
     const laneY = H * (lanes[idx % lanes.length] + (Math.random() - 0.5) * 0.02);
     const speed = act === 'jog' ? (58 + Math.random() * 26) * S
@@ -860,11 +876,19 @@
     archery.trees[1].x = W * 0.87; archery.trees[1].trunkBaseY = H * 0.77;
     archery.trees[1].canopyY = H * 0.42; archery.trees[1].r = Math.min(W * 0.145, H * 0.23);
     archery.trees[1].trunkW = 28 * S;
+    if (archery.mountain) {
+      archery.mountain.x = W * 0.36;
+      archery.mountain.leftX = W * 0.22;
+      archery.mountain.rightX = W * 0.50;
+      archery.mountain.baseY = H * 0.73;
+      archery.mountain.peakY = H * 0.37;
+    }
     archery.fruits.forEach(f => {
       const tr = archery.trees[f.treeIdx];
       f.x = tr.x + f.dx * tr.r;
       f.y = tr.canopyY + f.dy * tr.r;
     });
+    archery.bgDirty = true;
   }
 
   function archeryGravity() { return 480 * S; }
@@ -873,7 +897,16 @@
   function aimArcheryAt(px, py) {
     const dx = Math.max(24, px - archery.bowX);
     const dy = py - archery.bowY;
-    archery.targetAngle = clamp(Math.atan2(dy, dx), -1.22, 0.32);
+    archery.targetAngle = clamp(Math.atan2(dy, dx), -1.32, 0.25);
+  }
+
+  function mountainSurfaceY(x) {
+    const m = archery.mountain;
+    if (!m || x < m.leftX || x > m.rightX) return Infinity;
+    const t = x <= m.x
+      ? (x - m.leftX) / Math.max(1, m.x - m.leftX)
+      : (m.rightX - x) / Math.max(1, m.rightX - m.x);
+    return m.baseY - t * (m.baseY - m.peakY);
   }
 
   function startBowCharge() {
@@ -960,8 +993,8 @@
       }
     });
 
-    // Park visitors walking / jogging / activities across mid-to-right park
-    const minPX = W * 0.30, maxPX = W * 0.95;
+    // Park visitors walking / jogging / activities on the right side of the mountain
+    const minPX = W * 0.51, maxPX = W * 0.95;
     archery.people.forEach(p => {
       p.phase += (p.act === 'jog' ? 9 : p.speed > 0 ? 6.5 : 4.2) * dtSec;
       if (p.speed > 0) {
@@ -974,6 +1007,7 @@
       archery.personRespawn -= dtSec;
       if (archery.personRespawn <= 0) {
         archery.people.push(createParkPerson(null, false, archery.people.length));
+        archery.people.sort((a, b) => a.y - b.y);
         archery.personRespawn = 2.4;
       }
     }
@@ -984,10 +1018,10 @@
       b.wingPhase += 12.5 * dtSec;
       if (b.dir > 0 && b.x > W + b.s * 2.5) {
         b.x = -b.s * 2.2;
-        b.y = H * (0.22 + Math.random() * 0.34);
+        b.y = H * (0.14 + Math.random() * 0.22);
       } else if (b.dir < 0 && b.x < -b.s * 2.5) {
         b.x = W + b.s * 2.2;
-        b.y = H * (0.22 + Math.random() * 0.34);
+        b.y = H * (0.14 + Math.random() * 0.22);
       }
     });
     if (archery.parkBirds.length < 4) {
@@ -1031,6 +1065,16 @@
 
       const tipX = a.x + Math.cos(a.ang) * 16 * S;
       const tipY = a.y + Math.sin(a.ang) * 16 * S;
+
+      // 0. Check collision with the mountain obstacle between archer and trees
+      if (tipY >= mountainSurfaceY(tipX)) {
+        archery.arrows.splice(i, 1);
+        if (combo > 0) setCombo(0);
+        burstSparks(tipX, tipY, '#A1887F', 8);
+        burstSparks(tipX, tipY, '#E0D5C8', 5);
+        addPop(tipX, tipY - 8, '⛰️ Blocked!', '#5E7B62');
+        continue;
+      }
 
       // 1. Check hit on friendly park birds
       let hit = false;
@@ -1101,36 +1145,153 @@
     ctx.fill();
   }
 
-  function drawParkTree(tr) {
+  function drawMountain(c) {
+    const m = archery.mountain;
+    if (!m) return;
+    c.save();
+
+    // Sunlit left slope
+    c.fillStyle = '#8AA882';
+    c.beginPath();
+    c.moveTo(m.leftX, m.baseY);
+    c.lineTo(m.x, m.peakY);
+    c.lineTo(m.x + (m.rightX - m.x) * 0.12, m.baseY);
+    c.closePath();
+    c.fill();
+
+    // Shaded right slope
+    c.fillStyle = '#628064';
+    c.beginPath();
+    c.moveTo(m.x, m.peakY);
+    c.lineTo(m.rightX, m.baseY);
+    c.lineTo(m.x + (m.rightX - m.x) * 0.06, m.baseY);
+    c.closePath();
+    c.fill();
+
+    // Soft snow / rocky peak cap
+    const capT = 0.26;
+    const capL = m.x - (m.x - m.leftX) * capT;
+    const capR = m.x + (m.rightX - m.x) * capT;
+    const capY = m.peakY + (m.baseY - m.peakY) * capT;
+    c.fillStyle = '#F7F4EC';
+    c.beginPath();
+    c.moveTo(m.x, m.peakY);
+    c.lineTo(capR, capY);
+    c.lineTo(m.x + (capR - m.x) * 0.35, capY - 6 * S);
+    c.lineTo(m.x, capY + 5 * S);
+    c.lineTo(m.x - (m.x - capL) * 0.4, capY - 5 * S);
+    c.lineTo(capL, capY);
+    c.closePath();
+    c.fill();
+
+    // Small decorative shrubs at the mountain base
+    c.fillStyle = '#4B9E4E';
+    c.beginPath();
+    c.arc(m.leftX + 12 * S, m.baseY, 12 * S, Math.PI, 0);
+    c.arc(m.leftX + 26 * S, m.baseY, 9 * S, Math.PI, 0);
+    c.arc(m.rightX - 16 * S, m.baseY, 13 * S, Math.PI, 0);
+    c.arc(m.rightX - 4 * S, m.baseY, 9 * S, Math.PI, 0);
+    c.fill();
+
+    c.restore();
+  }
+
+  function drawParkTree(c, tr) {
     // Trunk
-    ctx.fillStyle = '#8D6E63';
-    rr(ctx, tr.x - tr.trunkW * .5, tr.canopyY + tr.r * .25, tr.trunkW, tr.trunkBaseY - (tr.canopyY + tr.r * .25), 6 * S);
-    ctx.fill();
-    // Subtle trunk highlight
-    ctx.fillStyle = '#A1887F';
-    ctx.fillRect(tr.x - tr.trunkW * .25, tr.canopyY + tr.r * .35, tr.trunkW * .22, tr.trunkBaseY - (tr.canopyY + tr.r * .45));
+    c.fillStyle = '#8D6E63';
+    rr(c, tr.x - tr.trunkW * .5, tr.canopyY + tr.r * .25, tr.trunkW, tr.trunkBaseY - (tr.canopyY + tr.r * .25), 6 * S);
+    c.fill();
+    c.fillStyle = '#A1887F';
+    c.fillRect(tr.x - tr.trunkW * .25, tr.canopyY + tr.r * .35, tr.trunkW * .22, tr.trunkBaseY - (tr.canopyY + tr.r * .45));
 
     // Layered natural fluffy canopy
     const r = tr.r;
-    ctx.fillStyle = '#3E9B47';
-    ctx.beginPath();
-    ctx.arc(tr.x - r * .46, tr.canopyY + r * .14, r * .62, 0, Math.PI * 2);
-    ctx.arc(tr.x + r * .48, tr.canopyY + r * .14, r * .6, 0, Math.PI * 2);
-    ctx.arc(tr.x, tr.canopyY - r * .22, r * .72, 0, Math.PI * 2);
-    ctx.fill();
+    c.fillStyle = '#3E9B47';
+    c.beginPath();
+    c.arc(tr.x - r * .46, tr.canopyY + r * .14, r * .62, 0, Math.PI * 2);
+    c.arc(tr.x + r * .48, tr.canopyY + r * .14, r * .6, 0, Math.PI * 2);
+    c.arc(tr.x, tr.canopyY - r * .22, r * .72, 0, Math.PI * 2);
+    c.fill();
 
-    ctx.fillStyle = '#56B85A';
-    ctx.beginPath();
-    ctx.arc(tr.x - r * .34, tr.canopyY + r * .02, r * .52, 0, Math.PI * 2);
-    ctx.arc(tr.x + r * .34, tr.canopyY + r * .04, r * .5, 0, Math.PI * 2);
-    ctx.arc(tr.x, tr.canopyY - r * .18, r * .6, 0, Math.PI * 2);
-    ctx.fill();
+    c.fillStyle = '#56B85A';
+    c.beginPath();
+    c.arc(tr.x - r * .34, tr.canopyY + r * .02, r * .52, 0, Math.PI * 2);
+    c.arc(tr.x + r * .34, tr.canopyY + r * .04, r * .5, 0, Math.PI * 2);
+    c.arc(tr.x, tr.canopyY - r * .18, r * .6, 0, Math.PI * 2);
+    c.fill();
 
-    ctx.fillStyle = '#74CC72';
-    ctx.beginPath();
-    ctx.arc(tr.x - r * .16, tr.canopyY - r * .28, r * .32, 0, Math.PI * 2);
-    ctx.arc(tr.x + r * .24, tr.canopyY - r * .14, r * .26, 0, Math.PI * 2);
-    ctx.fill();
+    c.fillStyle = '#74CC72';
+    c.beginPath();
+    c.arc(tr.x - r * .16, tr.canopyY - r * .28, r * .32, 0, Math.PI * 2);
+    c.arc(tr.x + r * .24, tr.canopyY - r * .14, r * .26, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  function buildArcheryBg() {
+    if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (!archery.bgCanvas) archery.bgCanvas = document.createElement('canvas');
+    archery.bgCanvas.width = Math.round(W * dpr);
+    archery.bgCanvas.height = Math.round(H * dpr);
+    const bg = archery.bgCanvas.getContext('2d');
+    bg.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Sunny natural park sky
+    const sky = bg.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#AEE2FF');
+    sky.addColorStop(0.6, '#DCF5FF');
+    sky.addColorStop(1, '#FFFDF2');
+    bg.fillStyle = sky;
+    bg.fillRect(0, 0, W, H);
+
+    // Warm sun
+    const sunX = W * 0.16, sunY = H * 0.16;
+    bg.fillStyle = 'rgba(255, 224, 102, 0.25)';
+    bg.beginPath(); bg.arc(sunX, sunY, 44 * S, 0, Math.PI * 2); bg.fill();
+    bg.fillStyle = '#FFE066';
+    bg.beginPath(); bg.arc(sunX, sunY, 24 * S, 0, Math.PI * 2); bg.fill();
+
+    // Distant rolling hills
+    bg.fillStyle = '#A8E088';
+    bg.beginPath();
+    bg.moveTo(0, H * 0.68);
+    bg.quadraticCurveTo(W * 0.26, H * 0.52, W * 0.55, H * 0.65);
+    bg.quadraticCurveTo(W * 0.80, H * 0.54, W, H * 0.64);
+    bg.lineTo(W, H); bg.lineTo(0, H); bg.closePath(); bg.fill();
+
+    // Foreground park lawn
+    const grass = bg.createLinearGradient(0, H * 0.66, 0, H);
+    grass.addColorStop(0, '#72C964');
+    grass.addColorStop(1, '#54AC4D');
+    bg.fillStyle = grass;
+    bg.fillRect(0, H * 0.68, W, H * 0.32);
+
+    // Warm sandy park walking path on the right
+    bg.fillStyle = '#F2E0BD';
+    bg.beginPath();
+    bg.ellipse(W * 0.74, H * 0.84, W * 0.32, H * 0.11, -0.04, 0, Math.PI * 2);
+    bg.fill();
+
+    // Cute minimalist park bench near trees
+    const bx = W * 0.54, by = H * 0.73;
+    bg.fillStyle = '#8D6E63';
+    bg.fillRect(bx - 22 * S, by - 8 * S, 44 * S, 5 * S);
+    bg.fillRect(bx - 20 * S, by - 15 * S, 40 * S, 4 * S);
+    bg.fillStyle = '#5D4037';
+    bg.fillRect(bx - 18 * S, by - 8 * S, 4 * S, 13 * S);
+    bg.fillRect(bx + 14 * S, by - 8 * S, 4 * S, 13 * S);
+
+    // Tiny wildflowers
+    const flowers = [[.24,.77,'#FF8FAB'],[.33,.83,'#FFD166'],[.41,.74,'#FFFFFF'],[.60,.90,'#FFD166'],[.88,.92,'#FF8FAB']];
+    flowers.forEach(([fx, fy, col]) => {
+      bg.fillStyle = col;
+      bg.beginPath(); bg.arc(W * fx, H * fy, 3.2 * S, 0, Math.PI * 2); bg.fill();
+    });
+
+    // Static mountain & trees baked into background canvas
+    drawMountain(bg);
+    archery.trees.forEach(tr => drawParkTree(bg, tr));
+    archery.bgDirty = false;
   }
 
   function drawParkPerson(p) {
@@ -1334,70 +1495,18 @@
   }
 
   function renderArchery() {
-    // 1. Sunny natural park sky
-    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
-    sky.addColorStop(0, '#AEE2FF');
-    sky.addColorStop(0.6, '#DCF5FF');
-    sky.addColorStop(1, '#FFFDF2');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, W, H);
+    // 1. Blit pre-rendered static park scene (sky, sun, hills, lawn, path, bench, mountain, trees)
+    if (archery.bgDirty || !archery.bgCanvas) buildArcheryBg();
+    ctx.drawImage(archery.bgCanvas, 0, 0, W, H);
 
-    // Warm sun
-    const sunX = W * 0.16, sunY = H * 0.16;
-    ctx.fillStyle = 'rgba(255, 224, 102, 0.25)';
-    ctx.beginPath(); ctx.arc(sunX, sunY, 44 * S, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#FFE066';
-    ctx.beginPath(); ctx.arc(sunX, sunY, 24 * S, 0, Math.PI * 2); ctx.fill();
-
-    // Fluffy clouds
+    // 2. Drifting clouds
     archery.clouds.forEach(cl => drawParkCloud(cl.x, cl.y, cl.s));
 
-    // Distant rolling hills
-    ctx.fillStyle = '#A8E088';
-    ctx.beginPath();
-    ctx.moveTo(0, H * 0.68);
-    ctx.quadraticCurveTo(W * 0.26, H * 0.52, W * 0.55, H * 0.65);
-    ctx.quadraticCurveTo(W * 0.80, H * 0.54, W, H * 0.64);
-    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-
-    // Foreground park lawn
-    const grass = ctx.createLinearGradient(0, H * 0.66, 0, H);
-    grass.addColorStop(0, '#72C964');
-    grass.addColorStop(1, '#54AC4D');
-    ctx.fillStyle = grass;
-    ctx.fillRect(0, H * 0.68, W, H * 0.32);
-
-    // Warm sandy park walking path on the right
-    ctx.fillStyle = '#F2E0BD';
-    ctx.beginPath();
-    ctx.ellipse(W * 0.74, H * 0.84, W * 0.32, H * 0.11, -0.04, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cute minimalist park bench near trees
-    const bx = W * 0.54, by = H * 0.73;
-    ctx.fillStyle = '#8D6E63';
-    ctx.fillRect(bx - 22 * S, by - 8 * S, 44 * S, 5 * S);
-    ctx.fillRect(bx - 20 * S, by - 15 * S, 40 * S, 4 * S);
-    ctx.fillStyle = '#5D4037';
-    ctx.fillRect(bx - 18 * S, by - 8 * S, 4 * S, 13 * S);
-    ctx.fillRect(bx + 14 * S, by - 8 * S, 4 * S, 13 * S);
-
-    // Tiny wildflowers
-    const flowers = [[.24,.77,'#FF8FAB'],[.33,.83,'#FFD166'],[.41,.74,'#FFFFFF'],[.60,.90,'#FFD166'],[.88,.92,'#FF8FAB']];
-    flowers.forEach(([fx, fy, col]) => {
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(W * fx, H * fy, 3.2 * S, 0, Math.PI * 2); ctx.fill();
-    });
-
-    // 2. Right-side park trees
-    archery.trees.forEach(drawParkTree);
-
-    // 3. Hanging product-fruits on trees
+    // 3. Hanging fruits on trees (no expensive shadowBlur per frame)
     archery.fruits.forEach(f => {
       if (!f.alive) return;
       const fx = f.x + Math.sin(f.swayPhase) * 3.5 * S;
       const fy = f.y + Math.cos(f.swayPhase * 0.8) * 2.2 * S;
-      // Tiny twig
       ctx.strokeStyle = '#6D4C41'; ctx.lineWidth = 2 * S;
       ctx.beginPath(); ctx.moveTo(f.x, f.y - 16 * S); ctx.lineTo(fx, fy - 4 * S); ctx.stroke();
 
@@ -1405,14 +1514,13 @@
       ctx.translate(fx, fy);
       ctx.scale(f.grow, f.grow);
       ctx.rotate(Math.sin(f.swayPhase) * 0.12);
-      ctx.shadowColor = 'rgba(20, 60, 20, 0.25)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
       const sz = (f.type === 'banana' ? 19 : 17) * S;
       TYPES[f.type].draw(ctx, sz);
       ctx.restore();
     });
 
-    // 4. Park visitors (sorted by Y for depth)
-    [...archery.people].sort((a, b) => a.y - b.y).forEach(drawParkPerson);
+    // 4. Park visitors (pre-sorted by Y)
+    archery.people.forEach(drawParkPerson);
 
     // 5. Friendly park birds flying across the sky in front of the trees
     archery.parkBirds.forEach(b => {
@@ -1436,7 +1544,7 @@
     const r = wrap.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const oldW = W || r.width;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = r.width; H = r.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1552,14 +1660,14 @@
       lives = CONFIG.archeryLives;
       renderLives();
       timeLeft = CONFIG.archerySeconds;
-      updateTimerDisplay();
-      archery.angle = archery.targetAngle = -0.32;
+      updateTimerDisplay(true);
+      archery.angle = archery.targetAngle = -0.68;
       archery.charging = false;
       archery.charge = 0;
-      archery.lastPower = 0.55;
+      archery.lastPower = 0.65;
       archery.cooldown = 0.15;
       setupArcheryScene();
-      toast('🏹 Hold & release to charge arrow power — watch the wind!');
+      toast('🏹 Arc your arrows OVER the mountain — hold & release to charge!');
     } else {
       items = []; birds = [];
       timeLeft = CONFIG.roundSeconds;
