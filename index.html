@@ -186,35 +186,38 @@
       <section class="right-panel" id="play" aria-label="QeematWise interactive mini-games">
         <div class="game-header">
           <div class="game-title-wrap">
-            <h2 id="gameTitle">Wise Games Arcade 🎮</h2>
+            <h2 id="gameTitle">Wise Park Archery 🏹</h2>
             <span class="game-goal">Reach <strong id="unlockScoreText">500</strong> pts for <strong>10% OFF</strong></span>
           </div>
           <div class="hud">
             <div class="hud-item">Score <b id="score">0</b></div>
             <div class="hud-item combo" id="combo" title="Hit 5 in a row to boost your multiplier">x1</div>
-            <div class="hud-item timer" id="timer" title="Time remaining">3:00</div>
-            <div class="hud-item lives" id="lives" title="Remaining lifelines" aria-label="Lifelines" hidden>❤️❤️❤️</div>
+            <div class="hud-item timer" id="timer" title="Time remaining">2:00</div>
+            <div class="hud-item lives" id="lives" title="Remaining lifelines" aria-label="Lifelines">❤️❤️❤️</div>
             <div class="hud-item">Best <b id="best">0</b></div>
-            <button type="button" class="hud-btn" id="switchGameBtn" title="Choose game" aria-label="Choose game">🎮</button>
+            <button type="button" class="hud-btn" id="switchGameBtn" title="Choose game" aria-label="Choose game" hidden>🎮</button>
             <button type="button" class="hud-btn" id="pauseBtn" title="Pause game (P)" aria-label="Pause game">⏸</button>
             <button type="button" class="hud-btn hud-finish" id="finishBtn" title="Finish game & save score">🏁 Finish</button>
           </div>
         </div>
 
         <ul class="legend">
-          <li><canvas class="legend-icon" data-type="wallet"></canvas><span>Wallet <b>+10</b></span></li>
-          <li><canvas class="legend-icon" data-type="clutch"></canvas><span>Clutch <b>+10</b></span></li>
-          <li><canvas class="legend-icon" data-type="pencil"></canvas><span>Pencil <b>+5</b></span></li>
-          <li><canvas class="legend-icon" data-type="star"></canvas><span>Sticker <b>+25</b></span></li>
-          <li class="legend-bad" id="legendEgg"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>−10</b></span></li>
-          <li class="legend-bad" id="legendPerson" hidden><canvas class="legend-icon" data-type="person"></canvas><span>Visitor / Bird <b>−50 &amp; −❤️</b></span></li>
+          <li class="legend-catch" hidden><canvas class="legend-icon" data-type="wallet"></canvas><span>Wallet <b>+10</b></span></li>
+          <li class="legend-catch" hidden><canvas class="legend-icon" data-type="clutch"></canvas><span>Clutch <b>+10</b></span></li>
+          <li class="legend-catch" hidden><canvas class="legend-icon" data-type="pencil"></canvas><span>Pencil <b>+5</b></span></li>
+          <li class="legend-catch" hidden><canvas class="legend-icon" data-type="star"></canvas><span>Sticker <b>+25</b></span></li>
+          <li class="legend-archery"><canvas class="legend-icon" data-type="banana"></canvas><span>Banana <b>+10</b></span></li>
+          <li class="legend-archery"><canvas class="legend-icon" data-type="apple"></canvas><span>Apple <b>+15</b></span></li>
+          <li class="legend-archery"><canvas class="legend-icon" data-type="orange"></canvas><span>Orange <b>+20</b></span></li>
+          <li class="legend-bad" id="legendEgg" hidden><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>−10</b></span></li>
+          <li class="legend-bad" id="legendPerson"><canvas class="legend-icon" data-type="person"></canvas><span>Visitor / Bird <b>−50 &amp; −❤️</b></span></li>
         </ul>
 
         <div class="game-wrap" id="gameWrap">
-          <canvas id="game" tabindex="0" aria-label="QeematWise interactive game"></canvas>
+          <canvas id="game" class="mode-archery" tabindex="0" aria-label="Wise Park Archery game"></canvas>
           <div class="game-overlay" id="overlay">
-            <!-- GAME SELECTOR -->
-            <div class="overlay-card select-card" id="ovSelect">
+            <!-- GAME SELECTOR (preserved, hidden while Game 1 is disabled) -->
+            <div class="overlay-card select-card" id="ovSelect" hidden>
               <h3>Choose a Game to Play 🎮</h3>
               <p>Reach <b>500</b> points in either game to win a <b>10% OFF</b> discount code!</p>
               <div class="game-choices">
@@ -227,19 +230,45 @@
                 <button type="button" class="game-choice choice-park" data-game="archery">
                   <span class="choice-emoji" aria-hidden="true">🏹</span>
                   <strong>Wise Park Archery</strong>
-                  <small>Hold &amp; release to control arrow power! Hit tree fruits, dodge visitors &amp; birds (−50 &amp; −❤️).</small>
+                  <small>Hold &amp; release to control arrow power! Hit apples, bananas &amp; oranges, dodge visitors &amp; birds (−50 &amp; −❤️).</small>
                   <span class="choice-cta">▶ Play</span>
                 </button>
               </div>
             </div>
 
-            <!-- PAUSE / INFO OVERLAY -->
-            <div class="overlay-card" id="ovDefault" hidden>
-              <h3 id="ovTitle">Paused ⏸</h3>
-              <p id="ovText"></p>
+            <!-- ARCHERY INSTRUCTIONS / PAUSE OVERLAY -->
+            <div class="overlay-card rules-card" id="ovDefault">
+              <h3 id="ovTitle">Wise Park Archery 🏹</h3>
+              <div id="ovText">
+                <ul class="rules-list">
+                  <li>
+                    <span class="rule-badge">🎯</span>
+                    <span class="rule-inline">
+                      Aim the fruits to get points:
+                      <span class="rule-chip"><canvas class="legend-icon rule-icon" data-type="banana"></canvas> Banana <b>+10</b></span>
+                      <span class="rule-chip"><canvas class="legend-icon rule-icon" data-type="apple"></canvas> Apple <b>+15</b></span>
+                      <span class="rule-chip"><canvas class="legend-icon rule-icon" data-type="orange"></canvas> Orange <b>+20</b></span>
+                    </span>
+                  </li>
+                  <li>
+                    <span class="rule-badge">❤️</span>
+                    <span class="rule-inline">
+                      Avoid
+                      <span class="rule-chip"><canvas class="legend-icon rule-icon" data-type="bird"></canvas> Birds</span>
+                      +
+                      <span class="rule-chip"><canvas class="legend-icon rule-icon" data-type="person"></canvas> Visitors</span>
+                      (<b>−50 pts</b>). You have total <b>3 Lifelines</b>.
+                    </span>
+                  </li>
+                  <li>
+                    <span class="rule-badge">⏱️</span>
+                    <span><b>Time: 2:00 min</b> — Score <b>500</b> pts for <b>10% OFF</b></span>
+                  </li>
+                </ul>
+              </div>
               <div class="ov-actions">
-                <button id="startBtn" class="btn btn-primary" type="button">▶ Resume</button>
-                <button id="changeGameBtn" class="btn btn-outline" type="button">🎮 Switch game</button>
+                <button id="startBtn" class="btn btn-primary" type="button">▶ Start Archery</button>
+                <button id="changeGameBtn" class="btn btn-outline" type="button" hidden>🎮 Switch game</button>
               </div>
             </div>
 
@@ -262,7 +291,7 @@
                 </div>
                 <div class="ov-actions">
                   <button type="button" class="btn btn-primary" id="playAgainBtn">↻ Play again</button>
-                  <button type="button" class="btn btn-outline" id="claimSwitchBtn">🎮 Games</button>
+                  <button type="button" class="btn btn-outline" id="claimSwitchBtn" hidden>🎮 Games</button>
                 </div>
               </div>
             </div>

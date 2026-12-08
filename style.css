@@ -598,6 +598,37 @@ a { color: inherit; }
 .game-choice.choice-park .choice-cta { background: #388E3C; }
 
 .ov-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.rules-card { max-width: 460px; width: 100%; padding: 20px 22px; }
+.rules-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  text-align: left;
+  display: grid;
+  gap: 8px;
+}
+.rules-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: .84rem;
+  line-height: 1.45;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.rules-list li b { color: var(--plum); }
+.rule-badge { font-size: 1.15rem; flex-shrink: 0; }
+.rule-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.rule-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 999px; padding: 1px 8px 1px 4px;
+  font-size: .78rem; color: var(--text);
+}
+.rule-icon { width: 20px; height: 20px; }
 .btn-outline {
   background: var(--surface);
   color: var(--plum);
