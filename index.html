@@ -182,18 +182,20 @@
         </footer>
       </section>
 
-      <!-- RIGHT: INTERACTIVE MINI-GAME -->
-      <section class="right-panel" id="play" aria-label="Catch the Wise Deals mini-game">
+      <!-- RIGHT: INTERACTIVE MINI-GAMES -->
+      <section class="right-panel" id="play" aria-label="QeematWise interactive mini-games">
         <div class="game-header">
           <div class="game-title-wrap">
-            <h2>Catch the Wise Deals 🛍️</h2>
+            <h2 id="gameTitle">Wise Games Arcade 🎮</h2>
             <span class="game-goal">Reach <strong id="unlockScoreText">500</strong> pts for <strong>10% OFF</strong></span>
           </div>
           <div class="hud">
             <div class="hud-item">Score <b id="score">0</b></div>
-            <div class="hud-item combo" id="combo" title="Catch 5 in a row to boost your multiplier">x1</div>
+            <div class="hud-item combo" id="combo" title="Hit 5 in a row to boost your multiplier">x1</div>
             <div class="hud-item timer" id="timer" title="Time remaining">3:00</div>
+            <div class="hud-item lives" id="lives" title="Remaining lifelines" aria-label="Lifelines" hidden>❤️❤️❤️</div>
             <div class="hud-item">Best <b id="best">0</b></div>
+            <button type="button" class="hud-btn" id="switchGameBtn" title="Choose game" aria-label="Choose game">🎮</button>
             <button type="button" class="hud-btn" id="pauseBtn" title="Pause game (P)" aria-label="Pause game">⏸</button>
             <button type="button" class="hud-btn hud-finish" id="finishBtn" title="Finish game & save score">🏁 Finish</button>
           </div>
@@ -204,18 +206,44 @@
           <li><canvas class="legend-icon" data-type="clutch"></canvas><span>Clutch <b>+10</b></span></li>
           <li><canvas class="legend-icon" data-type="pencil"></canvas><span>Pencil <b>+5</b></span></li>
           <li><canvas class="legend-icon" data-type="star"></canvas><span>Sticker <b>+25</b></span></li>
-          <li class="legend-bad"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>−10</b></span></li>
+          <li class="legend-bad" id="legendEgg"><canvas class="legend-icon" data-type="egg"></canvas><span>Egg <b>−10</b></span></li>
+          <li class="legend-bad" id="legendPerson" hidden><canvas class="legend-icon" data-type="person"></canvas><span>Visitor / Bird <b>−50 &amp; −❤️</b></span></li>
         </ul>
 
         <div class="game-wrap" id="gameWrap">
-          <canvas id="game" tabindex="0" aria-label="Catch the Wise Deals game"></canvas>
+          <canvas id="game" tabindex="0" aria-label="QeematWise interactive game"></canvas>
           <div class="game-overlay" id="overlay">
-            <div class="overlay-card" id="ovDefault">
-              <h3 id="ovTitle">Ready to shop wisely?</h3>
-              <p id="ovText">Move your basket with the mouse, finger, or ← → keys.<br>Dodge the bird eggs — each egg deducts <b>10</b> points!<br>Hit <b>500</b> points to win a <b>10% OFF</b> code.</p>
-              <button id="startBtn" class="btn btn-primary" type="button">▶ Start game</button>
+            <!-- GAME SELECTOR -->
+            <div class="overlay-card select-card" id="ovSelect">
+              <h3>Choose a Game to Play 🎮</h3>
+              <p>Reach <b>500</b> points in either game to win a <b>10% OFF</b> discount code!</p>
+              <div class="game-choices">
+                <button type="button" class="game-choice" data-game="catch">
+                  <span class="choice-emoji" aria-hidden="true">🛍️</span>
+                  <strong>Catch the Wise Deals</strong>
+                  <small>Catch falling goodies &amp; dodge bird eggs (−10 pts). 3-min round!</small>
+                  <span class="choice-cta">▶ Play</span>
+                </button>
+                <button type="button" class="game-choice choice-park" data-game="archery">
+                  <span class="choice-emoji" aria-hidden="true">🏹</span>
+                  <strong>Wise Park Archery</strong>
+                  <small>Shoot product-fruits on park trees! Don't hit visitors or friendly birds (−50 &amp; −❤️).</small>
+                  <span class="choice-cta">▶ Play</span>
+                </button>
+              </div>
             </div>
 
+            <!-- PAUSE / INFO OVERLAY -->
+            <div class="overlay-card" id="ovDefault" hidden>
+              <h3 id="ovTitle">Paused ⏸</h3>
+              <p id="ovText"></p>
+              <div class="ov-actions">
+                <button id="startBtn" class="btn btn-primary" type="button">▶ Resume</button>
+                <button id="changeGameBtn" class="btn btn-outline" type="button">🎮 Switch game</button>
+              </div>
+            </div>
+
+            <!-- COMPLETION / DB SAVE OVERLAY -->
             <div class="overlay-card claim-card" id="ovClaim" hidden>
               <h3 id="claimTitle">🎉 500 Points! You Won 10% OFF!</h3>
               <p id="claimIntro">Enter your name and email to save your win and unlock your 10% discount code.</p>
@@ -232,7 +260,10 @@
                   <code id="claimCodeText">WISE10</code>
                   <button type="button" class="btn btn-small" id="claimCopyBtn">Copy</button>
                 </div>
-                <button type="button" class="btn btn-primary" id="playAgainBtn">↻ Play again</button>
+                <div class="ov-actions">
+                  <button type="button" class="btn btn-primary" id="playAgainBtn">↻ Play again</button>
+                  <button type="button" class="btn btn-outline" id="claimSwitchBtn">🎮 Games</button>
+                </div>
               </div>
             </div>
           </div>

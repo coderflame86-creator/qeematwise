@@ -1,5 +1,7 @@
 /* =========================================================
-   QeematWise — Coming Soon interactions
+   QeematWise — Coming Soon interactions + 2 Mini-Games
+   Game 1: Catch the Wise Deals
+   Game 2: Wise Park Archery
    ========================================================= */
 (() => {
   'use strict';
@@ -8,7 +10,9 @@
   const CONFIG = {
     launchDate: '2027-01-15T00:00:00+05:00', // launch date & time (with timezone)
     unlockScore: 500,                         // points needed to win 10% OFF
-    roundSeconds: 180,                        // round duration in seconds (3 mins)
+    roundSeconds: 180,                        // Catch game duration (3 mins)
+    archerySeconds: 120,                      // Archery game duration (2 mins)
+    archeryLives: 3,                          // Archery lifelines
     discountCode: 'WISE10',                   // 10% discount code
     subscribeEndpoint: 'subscribe.php',       // notify-me email form endpoint
     claimEndpoint: 'claim_reward.php'         // player name + email DB endpoint
@@ -32,7 +36,7 @@
   const confetti = (() => {
     const c = $('#confetti');
     const cx = c.getContext('2d');
-    const colors = ['#602D44', '#BB916F', '#8A4565', '#D6B190', '#431D2F', '#E6C9AE'];
+    const colors = ['#602D44', '#BB916F', '#8A4565', '#D6B190', '#431D2F', '#66BB6A', '#FFD166'];
     let parts = [], running = false, dpr = 1;
 
     function size() {
@@ -150,7 +154,7 @@
   });
 
   /* =========================================================
-     GAME — Catch the Wise Deals
+     SHARED SPRITE DRAWERS (Products, Egg, Bird, Park Visitor)
      ========================================================= */
   function rr(c, x, y, w, h, r) {
     c.beginPath();
@@ -245,6 +249,18 @@
     c.lineTo(s * .3, s * .26);
     c.stroke();
   }
+  function drawPersonIcon(c, s) {
+    // Mini park visitor icon for legend
+    c.fillStyle = '#FFCEAA';
+    c.beginPath(); c.arc(0, -s * .48, s * .34, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4A2C2A';
+    c.beginPath(); c.arc(0, -s * .56, s * .34, Math.PI, 0); c.fill();
+    c.fillStyle = '#FF7043';
+    rr(c, -s * .36, -s * .12, s * .72, s * .78, s * .25); c.fill();
+    c.strokeStyle = '#3B4252'; c.lineWidth = Math.max(1.4, s * .16); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-s * .14, s * .64); c.lineTo(-s * .2, s * .98); c.stroke();
+    c.beginPath(); c.moveTo(s * .14, s * .64); c.lineTo(s * .2, s * .98); c.stroke();
+  }
 
   function drawBird(c, b) {
     const s = b.s;
@@ -253,7 +269,6 @@
     c.translate(b.x, b.y + Math.sin(b.wingPhase * .5) * 3 * S);
     if (b.dir < 0) c.scale(-1, 1);
 
-    // tail feathers
     c.fillStyle = b.wingColor;
     c.beginPath();
     c.moveTo(-s * .75, 0);
@@ -262,7 +277,6 @@
     c.closePath();
     c.fill();
 
-    // back wing
     c.save();
     c.translate(-s * .1, -s * .15);
     c.rotate(-0.45 + flap * 0.55);
@@ -272,44 +286,25 @@
     c.fill();
     c.restore();
 
-    // body
     c.fillStyle = b.bodyColor;
-    c.beginPath();
-    c.ellipse(0, 0, s * .82, s * .52, 0, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.ellipse(0, 0, s * .82, s * .52, 0, 0, Math.PI * 2); c.fill();
 
-    // belly highlight
     c.fillStyle = 'rgba(255,255,255,.28)';
-    c.beginPath();
-    c.ellipse(s * .08, s * .16, s * .52, s * .26, 0, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.ellipse(s * .08, s * .16, s * .52, s * .26, 0, 0, Math.PI * 2); c.fill();
 
-    // head
     c.fillStyle = b.bodyColor;
-    c.beginPath();
-    c.arc(s * .64, -s * .22, s * .38, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.arc(s * .64, -s * .22, s * .38, 0, Math.PI * 2); c.fill();
 
-    // beak
     c.fillStyle = '#E59A38';
     c.beginPath();
-    c.moveTo(s * .96, -s * .28);
-    c.lineTo(s * 1.32, -s * .18);
-    c.lineTo(s * .96, -s * .08);
-    c.closePath();
-    c.fill();
+    c.moveTo(s * .96, -s * .28); c.lineTo(s * 1.32, -s * .18); c.lineTo(s * .96, -s * .08);
+    c.closePath(); c.fill();
 
-    // eye
     c.fillStyle = '#FFFFFF';
-    c.beginPath();
-    c.arc(s * .76, -s * .28, s * .12, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.arc(s * .76, -s * .28, s * .12, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#2B1520';
-    c.beginPath();
-    c.arc(s * .79, -s * .28, s * .065, 0, Math.PI * 2);
-    c.fill();
+    c.beginPath(); c.arc(s * .79, -s * .28, s * .065, 0, Math.PI * 2); c.fill();
 
-    // front wing
     c.save();
     c.translate(-s * .04, -s * .04);
     c.rotate(0.25 - flap * 0.7);
@@ -323,11 +318,12 @@
   }
 
   const TYPES = {
-    wallet: { pts: 10, weight: 30, draw: drawWallet, color: '#7A4F30' },
-    clutch: { pts: 10, weight: 30, draw: drawClutch, color: '#602D44' },
-    pencil: { pts: 5,  weight: 22, draw: drawPencil, color: '#9B714F' },
-    star:   { pts: 25, weight: 10, draw: drawStar,   color: '#C78A1F' },
-    egg:    { pts: 0,  weight: 0,  draw: drawEgg,    color: '#D93B4E', bad: true }
+    wallet: { pts: 10, weight: 30, draw: drawWallet,     color: '#7A4F30' },
+    clutch: { pts: 10, weight: 30, draw: drawClutch,     color: '#602D44' },
+    pencil: { pts: 5,  weight: 22, draw: drawPencil,     color: '#9B714F' },
+    star:   { pts: 25, weight: 10, draw: drawStar,       color: '#C78A1F' },
+    egg:    { pts: 0,  weight: 0,  draw: drawEgg,        color: '#D93B4E', bad: true },
+    person: { pts: 0,  weight: 0,  draw: drawPersonIcon, color: '#D93B4E', bad: true }
   };
 
   const BIRD_PALETTES = [
@@ -346,134 +342,51 @@
       c.clearRect(0, 0, sz, sz);
       c.translate(sz / 2, sz / 2);
       if (cv.dataset.type === 'pencil') c.rotate(-.6);
-      TYPES[cv.dataset.type].draw(c, 10);
+      if (TYPES[cv.dataset.type]) TYPES[cv.dataset.type].draw(c, 10);
     });
   }
   drawLegend();
 
+  /* =========================================================
+     SHARED GAME SHELL & UI REFERENCES
+     ========================================================= */
   const canvas = $('#game');
   const ctx = canvas.getContext('2d');
   const wrap = $('#gameWrap');
   const overlay = $('#overlay');
   const ui = {
-    score: $('#score'), best: $('#best'), combo: $('#combo'), timer: $('#timer'),
-    pauseBtn: $('#pauseBtn'), finishBtn: $('#finishBtn'),
-    ovDefault: $('#ovDefault'), ovClaim: $('#ovClaim'),
-    title: $('#ovTitle'), text: $('#ovText'), start: $('#startBtn'),
+    gameTitle: $('#gameTitle'),
+    score: $('#score'), best: $('#best'), combo: $('#combo'),
+    timer: $('#timer'), lives: $('#lives'),
+    legendEgg: $('#legendEgg'), legendPerson: $('#legendPerson'),
+    switchGameBtn: $('#switchGameBtn'), pauseBtn: $('#pauseBtn'), finishBtn: $('#finishBtn'),
+    ovSelect: $('#ovSelect'), ovDefault: $('#ovDefault'), ovClaim: $('#ovClaim'),
+    title: $('#ovTitle'), text: $('#ovText'), start: $('#startBtn'), changeGameBtn: $('#changeGameBtn'),
     toast: $('#toast'), reward: $('#reward'),
     claimTitle: $('#claimTitle'), claimIntro: $('#claimIntro'),
     claimForm: $('#claimForm'), claimName: $('#claimName'), claimEmail: $('#claimEmail'),
     claimBtn: $('#claimBtn'), claimMsg: $('#claimMsg'),
     claimSuccess: $('#claimSuccess'), claimDoneMsg: $('#claimDoneMsg'),
     claimCodeRow: $('#claimCodeRow'), claimCodeText: $('#claimCodeText'),
-    claimCopyBtn: $('#claimCopyBtn'), playAgainBtn: $('#playAgainBtn')
+    claimCopyBtn: $('#claimCopyBtn'), playAgainBtn: $('#playAgainBtn'), claimSwitchBtn: $('#claimSwitchBtn')
   };
 
   let W = 0, H = 0, S = 1;
-  const player = {
-    x: 0, tx: 0, vx: 0, tilt: 0, y: 0, w: 96, h: 80,
-    mode: 'pointer' // 'pointer' | 'keys'
-  };
-  let items = [], birds = [], pops = [], sparks = [];
-  let state = 'idle'; // idle | running | paused | finished
-  let score = 0, combo = 0, mult = 1, spawnIn = 0, timeLeft = CONFIG.roundSeconds;
+  let activeGame = 'catch'; // 'catch' | 'archery'
+  let state = 'select';     // 'select' | 'running' | 'paused' | 'finished'
+  let score = 0, combo = 0, mult = 1;
+  let timeLeft = CONFIG.roundSeconds;
+  let lives = CONFIG.archeryLives;
   let last = 0, raf = 0, shake = 0, flash = 0, bagPulse = 0;
   let best = store.get('qw_best', 0);
-  const keys = { left: false, right: false };
-  ui.best.textContent = best;
+  const keys = { left: false, right: false, up: false, down: false };
+  let pops = [], sparks = [];
+
   const formatTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  ui.best.textContent = best;
   ui.timer.textContent = formatTime(CONFIG.roundSeconds);
 
-  function resize() {
-    const r = wrap.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const oldW = W || r.width;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    S = clamp(Math.min(W / 680, H / 460), .72, 1.15);
-    player.w = 94 * S; player.h = 78 * S;
-    player.y = H - player.h - 14 * S;
-    const k = W / oldW;
-    player.x = player.x ? clamp(player.x * k, player.w / 2, W - player.w / 2) : W / 2;
-    player.tx = player.tx ? clamp(player.tx * k, player.w / 2, W - player.w / 2) : W / 2;
-    items.forEach(it => { it.x *= k; });
-    birds.forEach(b => { b.x *= k; b.s = 19 * S; });
-    if (state !== 'running') render();
-  }
-
-  function createBird(startOnScreen = false) {
-    const dir = Math.random() < .5 ? 1 : -1;
-    const pal = BIRD_PALETTES[(Math.random() * BIRD_PALETTES.length) | 0];
-    const s = 19 * S;
-    const x = startOnScreen
-      ? (W * .12 + Math.random() * W * .76)
-      : (dir > 0 ? -s * 2 : W + s * 2);
-    return {
-      x,
-      y: (26 + Math.random() * 52) * S,
-      dir,
-      speed: (95 + Math.random() * 75) * S, // px/sec
-      s,
-      wingPhase: Math.random() * Math.PI * 2,
-      dropTimer: 0.45 + Math.random() * 1.1, // seconds until next egg drop
-      bodyColor: pal.body,
-      wingColor: pal.wing
-    };
-  }
-
-  function seedDemo() {
-    birds = [
-      { ...createBird(true), x: W * .24, y: 38 * S, dir: 1 },
-      { ...createBird(true), x: W * .72, y: 54 * S, dir: -1 }
-    ];
-    const demo = [
-      ['wallet', .16, .42, -.2], ['egg', .24, .32, .1], ['clutch', .50, .36, .15],
-      ['star', .66, .44, 0], ['egg', .72, .36, -.12], ['pencil', .34, .62, -.7],
-      ['clutch', .84, .58, -.1]
-    ];
-    items = demo.map(([type, x, y, rot]) => ({ type, x: W * x, y: H * y, s: 21 * S, vy: 0, vx: 0, vr: 0, rot }));
-  }
-
-  function pickGoodieType() {
-    const goodies = ['wallet', 'clutch', 'pencil', 'star'];
-    let total = 0;
-    goodies.forEach(k => { total += TYPES[k].weight; });
-    let r = Math.random() * total;
-    for (const k of goodies) { if ((r -= TYPES[k].weight) <= 0) return k; }
-    return 'wallet';
-  }
-
-  function spawnGoodie() {
-    const type = pickGoodieType();
-    const s = (type === 'pencil' ? 25 : 21) * S;
-    items.push({
-      type, s,
-      x: s + Math.random() * (W - 2 * s),
-      y: -s * 1.5,
-      vx: 0,
-      vy: (155 + Math.random() * 85 + Math.min(130, score * .28)) * S, // px/sec
-      rot: (Math.random() - .5) * 1.2,
-      vr: (Math.random() - .5) * 4.2
-    });
-  }
-
-  function dropEggFromBird(bird) {
-    const s = 19 * S;
-    items.push({
-      type: 'egg',
-      s,
-      x: clamp(bird.x, s + 6, W - s - 6),
-      y: bird.y + 12 * S,
-      vx: bird.dir * 22 * S,
-      vy: (170 + Math.random() * 75 + Math.min(140, score * .25)) * S, // px/sec
-      rot: (Math.random() - .5) * .35,
-      vr: (Math.random() - .5) * 2.2
-    });
-  }
-
-  function addPop(x, y, text, color) { pops.push({ x, y, text, color, life: .85 }); }
+  function addPop(x, y, text, color) { pops.push({ x, y, text, color, life: .9 }); }
   function burstSparks(x, y, color, n = 10) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, sp = (80 + Math.random() * 190) * S;
@@ -489,32 +402,28 @@
     ui.combo.textContent = `x${mult}`;
     ui.combo.classList.toggle('hot', mult > 1);
   }
+  function renderLives() {
+    ui.lives.innerHTML = Array.from({ length: CONFIG.archeryLives }, (_, i) =>
+      `<span class="${i < lives ? '' : 'lost'}">❤️</span>`
+    ).join('');
+  }
+  function updateTimerDisplay() {
+    const secs = Math.max(0, Math.ceil(timeLeft));
+    ui.timer.textContent = formatTime(secs);
+    ui.timer.classList.toggle('low', state === 'running' && secs <= 15);
+  }
 
   let toastTimer = 0;
   function toast(msg) {
     ui.toast.textContent = msg;
     ui.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 1850);
   }
 
-  function onCatch(it) {
-    const t = TYPES[it.type];
-    if (t.bad) {
-      score = Math.max(0, score - 10);
-      ui.score.textContent = score; bump(ui.score);
-      setCombo(0);
-      shake = 16; flash = 1; bagPulse = -1;
-      wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
-      addPop(it.x, it.y, '-10 🥚', '#D93B4E');
-      burstSparks(it.x, it.y, '#F5C43D', 12);
-      burstSparks(it.x, it.y, '#FFFFFF', 10);
-      toast('🥚 Splat! −10 points');
-      if (navigator.vibrate) navigator.vibrate(90);
-      return;
-    }
+  function addPoints(pts, x, y, color) {
     setCombo(combo + 1);
-    const gained = t.pts * mult;
+    const gained = pts * mult;
     score += gained;
     ui.score.textContent = score; bump(ui.score);
     bagPulse = 1;
@@ -524,52 +433,98 @@
       ui.best.textContent = best;
       bump(ui.best);
     }
-    addPop(it.x, it.y - 10, `+${gained}`, t.color);
-    burstSparks(it.x, it.y, t.color, 10);
+    addPop(x, y - 10, `+${gained}`, color);
+    burstSparks(x, y, color, 10);
     if (score >= CONFIG.unlockScore) {
-      completeGame(true);
+      completeGame(true, 'win');
     }
   }
 
-  function updateTimerDisplay() {
-    const secs = Math.max(0, Math.ceil(timeLeft));
-    ui.timer.textContent = formatTime(secs);
-    ui.timer.classList.toggle('low', state === 'running' && secs <= 15);
+  function pickGoodieType() {
+    const goodies = ['wallet', 'clutch', 'pencil', 'star'];
+    let total = 0;
+    goodies.forEach(k => { total += TYPES[k].weight; });
+    let r = Math.random() * total;
+    for (const k of goodies) { if ((r -= TYPES[k].weight) <= 0) return k; }
+    return 'wallet';
   }
 
-  function update(dtSec) {
-    // 0. Round timer
+  /* =========================================================
+     GAME 1: CATCH THE WISE DEALS
+     ========================================================= */
+  const player = { x: 0, tx: 0, vx: 0, tilt: 0, y: 0, w: 96, h: 80, mode: 'pointer' };
+  let items = [], birds = [], spawnIn = 0;
+
+  function createBird(startOnScreen = false) {
+    const dir = Math.random() < .5 ? 1 : -1;
+    const pal = BIRD_PALETTES[(Math.random() * BIRD_PALETTES.length) | 0];
+    const s = 19 * S;
+    const x = startOnScreen ? (W * .12 + Math.random() * W * .76) : (dir > 0 ? -s * 2 : W + s * 2);
+    return {
+      x, y: (26 + Math.random() * 52) * S, dir,
+      speed: (95 + Math.random() * 75) * S, s,
+      wingPhase: Math.random() * Math.PI * 2,
+      dropTimer: 0.45 + Math.random() * 1.1,
+      bodyColor: pal.body, wingColor: pal.wing
+    };
+  }
+
+  function seedCatchDemo() {
+    birds = [
+      { ...createBird(true), x: W * .24, y: 38 * S, dir: 1 },
+      { ...createBird(true), x: W * .72, y: 54 * S, dir: -1 }
+    ];
+    const demo = [
+      ['wallet', .16, .42, -.2], ['egg', .24, .32, .1], ['clutch', .50, .36, .15],
+      ['star', .66, .44, 0], ['egg', .72, .36, -.12], ['pencil', .34, .62, -.7],
+      ['clutch', .84, .58, -.1]
+    ];
+    items = demo.map(([type, x, y, rot]) => ({ type, x: W * x, y: H * y, s: 21 * S, vy: 0, vx: 0, vr: 0, rot }));
+  }
+
+  function spawnGoodie() {
+    const type = pickGoodieType();
+    const s = (type === 'pencil' ? 25 : 21) * S;
+    items.push({
+      type, s,
+      x: s + Math.random() * (W - 2 * s), y: -s * 1.5, vx: 0,
+      vy: (155 + Math.random() * 85 + Math.min(130, score * .28)) * S,
+      rot: (Math.random() - .5) * 1.2, vr: (Math.random() - .5) * 4.2
+    });
+  }
+
+  function dropEggFromBird(bird) {
+    const s = 19 * S;
+    items.push({
+      type: 'egg', s,
+      x: clamp(bird.x, s + 6, W - s - 6), y: bird.y + 12 * S,
+      vx: bird.dir * 22 * S,
+      vy: (170 + Math.random() * 75 + Math.min(140, score * .25)) * S,
+      rot: (Math.random() - .5) * .35, vr: (Math.random() - .5) * 2.2
+    });
+  }
+
+  function updateCatch(dtSec) {
     timeLeft = Math.max(0, timeLeft - dtSec);
     updateTimerDisplay();
     if (timeLeft <= 0) {
-      completeGame(score >= CONFIG.unlockScore);
+      completeGame(score >= CONFIG.unlockScore, 'time');
       return;
     }
 
-    // 1. Spawn goodies
     spawnIn -= dtSec;
     if (spawnIn <= 0) {
       spawnGoodie();
       spawnIn = Math.max(0.36, 0.78 - score * 0.0007) * (0.75 + Math.random() * 0.45);
     }
 
-    // 2. Maintain & update flying birds that drop eggs
     const targetBirds = score >= 300 ? 5 : score >= 140 ? 4 : 3;
-    while (birds.length < targetBirds) {
-      birds.push(createBird(false));
-    }
+    while (birds.length < targetBirds) birds.push(createBird(false));
     birds.forEach(b => {
       b.x += b.dir * b.speed * dtSec;
       b.wingPhase += 12 * dtSec;
-      // Wrap bird around when it flies off-screen
-      if (b.dir > 0 && b.x > W + b.s * 2.5) {
-        b.x = -b.s * 2.2;
-        b.y = (26 + Math.random() * 52) * S;
-      } else if (b.dir < 0 && b.x < -b.s * 2.5) {
-        b.x = W + b.s * 2.2;
-        b.y = (26 + Math.random() * 52) * S;
-      }
-      // Drop eggs when bird is over the playfield
+      if (b.dir > 0 && b.x > W + b.s * 2.5) { b.x = -b.s * 2.2; b.y = (26 + Math.random() * 52) * S; }
+      else if (b.dir < 0 && b.x < -b.s * 2.5) { b.x = W + b.s * 2.2; b.y = (26 + Math.random() * 52) * S; }
       b.dropTimer -= dtSec;
       if (b.dropTimer <= 0 && b.x > 26 * S && b.x < W - 26 * S) {
         dropEggFromBird(b);
@@ -578,56 +533,50 @@
       }
     });
 
-    // 3. Silky-smooth basket physics (consistent for keyboard, mouse, and mobile touch)
     const prevX = player.x;
-    const minX = player.w / 2;
-    const maxX = W - player.w / 2;
-
-    if (keys.left || keys.right) {
-      player.mode = 'keys';
-    }
+    const minX = player.w / 2, maxX = W - player.w / 2;
+    if (keys.left || keys.right) player.mode = 'keys';
     if (player.mode === 'keys') {
       const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-      const maxSpeed = 430 * S;
-      const accel = 2200 * S;
-      const friction = 2600 * S;
-      if (dir !== 0) {
-        player.vx = clamp(player.vx + dir * accel * dtSec, -maxSpeed, maxSpeed);
-      } else if (Math.abs(player.vx) <= friction * dtSec) {
-        player.vx = 0;
-      } else {
-        player.vx -= Math.sign(player.vx) * friction * dtSec;
-      }
+      const maxSpeed = 430 * S, accel = 2200 * S, friction = 2600 * S;
+      if (dir !== 0) player.vx = clamp(player.vx + dir * accel * dtSec, -maxSpeed, maxSpeed);
+      else if (Math.abs(player.vx) <= friction * dtSec) player.vx = 0;
+      else player.vx -= Math.sign(player.vx) * friction * dtSec;
       player.x = clamp(player.x + player.vx * dtSec, minX, maxX);
       if (player.x === minX || player.x === maxX) player.vx = 0;
       player.tx = player.x;
     } else {
-      // Frame-rate-independent exponential smoothing for mouse & mobile touch
       player.tx = clamp(player.tx, minX, maxX);
-      const smooth = 1 - Math.exp(-15 * dtSec);
-      player.x += (player.tx - player.x) * smooth;
+      player.x += (player.tx - player.x) * (1 - Math.exp(-15 * dtSec));
       player.vx = (player.x - prevX) / Math.max(dtSec, 0.001);
     }
-
     const targetTilt = clamp(player.vx * 0.00028, -0.14, 0.14);
     player.tilt += (targetTilt - player.tilt) * (1 - Math.exp(-14 * dtSec));
 
-    // 4. Update falling items & collisions
-    const rimTop = player.y + player.h * .08;
-    const rimBot = player.y + player.h * .5;
+    const rimTop = player.y + player.h * .08, rimBot = player.y + player.h * .5;
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
-      it.x += (it.vx || 0) * dtSec;
-      it.y += it.vy * dtSec;
-      it.rot += it.vr * dtSec;
+      it.x += (it.vx || 0) * dtSec; it.y += it.vy * dtSec; it.rot += it.vr * dtSec;
       if (it.x < it.s) { it.x = it.s; it.vx = Math.abs(it.vx || 0); }
       if (it.x > W - it.s) { it.x = W - it.s; it.vx = -Math.abs(it.vx || 0); }
-
       if (it.y + it.s * .6 >= rimTop && it.y - it.s * .6 <= rimBot &&
           Math.abs(it.x - player.x) < player.w * .48 + it.s * .22) {
         items.splice(i, 1);
-        onCatch(it);
-        if (state !== 'running') return;
+        const t = TYPES[it.type];
+        if (t.bad) {
+          score = Math.max(0, score - 10);
+          ui.score.textContent = score; bump(ui.score);
+          setCombo(0); shake = 16; flash = 1; bagPulse = -1;
+          wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+          addPop(it.x, it.y, '-10 🥚', '#D93B4E');
+          burstSparks(it.x, it.y, '#F5C43D', 12);
+          burstSparks(it.x, it.y, '#FFFFFF', 10);
+          toast('🥚 Splat! −10 points');
+          if (navigator.vibrate) navigator.vibrate(90);
+        } else {
+          addPoints(t.pts, it.x, it.y, t.color);
+          if (state !== 'running') return;
+        }
         continue;
       }
       if (it.y - it.s > H) {
@@ -635,16 +584,6 @@
         if (!TYPES[it.type].bad && combo > 0) setCombo(0);
       }
     }
-
-    // 5. Particles & screen feedback
-    pops.forEach(p => { p.y -= 55 * S * dtSec; p.life -= dtSec; });
-    pops = pops.filter(p => p.life > 0);
-    sparks.forEach(p => { p.x += p.vx * dtSec; p.y += p.vy * dtSec; p.vy += 420 * S * dtSec; p.life -= dtSec; });
-    sparks = sparks.filter(p => p.life > 0);
-    shake = Math.max(0, shake - 60 * dtSec);
-    flash = Math.max(0, flash - 2.8 * dtSec);
-    if (bagPulse > 0) bagPulse = Math.max(0, bagPulse - 4.5 * dtSec);
-    else if (bagPulse < 0) bagPulse = Math.min(0, bagPulse + 4.5 * dtSec);
   }
 
   function drawBag(x, y, w, h) {
@@ -652,23 +591,17 @@
     ctx.translate(x, y + h * .5);
     ctx.rotate(player.tilt);
     ctx.translate(0, -h * .5);
-
-    // shadow
     ctx.fillStyle = 'rgba(67,29,47,.16)';
     ctx.beginPath(); ctx.ellipse(0, h + 6 * S, w * .45, 6 * S, 0, 0, Math.PI * 2); ctx.fill();
-    // handle
     ctx.strokeStyle = '#BB916F'; ctx.lineWidth = w * .075; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(0, h * .2, w * .24, Math.PI, 0); ctx.stroke();
-    // body (brand plum gradient)
     const g = ctx.createLinearGradient(0, h * .2, 0, h);
     g.addColorStop(0, '#723551'); g.addColorStop(1, '#4B2135');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(-w * .5, h * .2); ctx.lineTo(w * .5, h * .2);
     ctx.lineTo(w * .43, h); ctx.lineTo(-w * .43, h); ctx.closePath(); ctx.fill();
-    // tan trim rim
     ctx.fillStyle = '#BB916F'; ctx.fillRect(-w * .5, h * .2, w, h * .11);
-    // live incremental score inside basket
     const scoreStr = String(score);
     const pulseScale = 1 + bagPulse * .18;
     const fontSize = scoreStr.length >= 4 ? h * .28 : scoreStr.length === 3 ? h * .34 : h * .4;
@@ -683,16 +616,9 @@
     ctx.restore();
   }
 
-  function render() {
-    ctx.save();
-    ctx.clearRect(0, 0, W, H);
-    if (shake > 0) ctx.translate((Math.random() - .5) * shake * .6, (Math.random() - .5) * shake * .6);
-
-    // shelf
+  function renderCatch() {
     ctx.fillStyle = 'rgba(96,45,68,.08)';
     ctx.fillRect(0, H - 8 * S, W, 8 * S);
-
-    // falling items
     items.forEach(it => {
       ctx.save();
       ctx.translate(it.x, it.y); ctx.rotate(it.rot);
@@ -701,12 +627,665 @@
       TYPES[it.type].draw(ctx, it.s);
       ctx.restore();
     });
-
-    // flying birds across the top
     birds.forEach(b => drawBird(ctx, b));
-
-    // basket
     drawBag(player.x, player.y, player.w, player.h);
+  }
+
+  /* =========================================================
+     GAME 2: WISE PARK ARCHERY
+     ========================================================= */
+  const SHIRT_COLORS = ['#FF7043', '#42A5F5', '#AB47BC', '#EC407A', '#FFA726', '#26A69A'];
+  const HAIR_COLORS  = ['#3E2723', '#5D4037', '#263238', '#8D6E63', '#4E342E'];
+  const BALLOON_COLS = ['#FF5252', '#FFD740', '#40C4FF', '#FF80AB'];
+  const PARK_BIRD_PALETTES = [
+    { body: '#42A5F5', wing: '#1E88E5' }, // bluebird
+    { body: '#FFB300', wing: '#FB8C00' }, // canary
+    { body: '#EF5350', wing: '#C62828' }, // robin
+    { body: '#26A69A', wing: '#00897B' }  // parakeet
+  ];
+
+  const archery = {
+    bowX: 0, bowY: 0,
+    angle: -0.32, targetAngle: -0.32,
+    power: 1,
+    cooldown: 0,
+    time: 0,
+    clouds: [],
+    trees: [],
+    fruits: [],
+    arrows: [],
+    people: [],
+    parkBirds: [],
+    personRespawn: 0,
+    birdRespawn: 0
+  };
+
+  function setupArcheryScene() {
+    archery.bowX = Math.max(46 * S, W * 0.11);
+    archery.bowY = H * 0.64;
+    archery.clouds = [
+      { x: W * .18, y: H * .14, s: 26 * S, sp: 11 * S },
+      { x: W * .52, y: H * .10, s: 32 * S, sp: 8 * S },
+      { x: W * .82, y: H * .16, s: 22 * S, sp: 13 * S }
+    ];
+    // 2 lush layered park trees on the right (slightly lower so visitors pass right near lower branches)
+    archery.trees = [
+      { x: W * 0.69, trunkBaseY: H * 0.75, trunkW: 26 * S, canopyY: H * 0.39, r: Math.min(W * 0.145, H * 0.23) },
+      { x: W * 0.87, trunkBaseY: H * 0.77, trunkW: 28 * S, canopyY: H * 0.42, r: Math.min(W * 0.145, H * 0.23) }
+    ];
+
+    // 9 hanging product-fruit slots (including lower branches right above park visitors)
+    const slots = [
+      { t: 0, dx: -0.58, dy: -0.18 },
+      { t: 0, dx:  0.02, dy: -0.40 },
+      { t: 0, dx:  0.54, dy: -0.14 },
+      { t: 0, dx: -0.30, dy:  0.34 },
+      { t: 0, dx:  0.30, dy:  0.38 },
+      { t: 1, dx: -0.46, dy: -0.24 },
+      { t: 1, dx:  0.12, dy: -0.36 },
+      { t: 1, dx:  0.42, dy:  0.22 },
+      { t: 1, dx: -0.18, dy:  0.36 }
+    ];
+    archery.fruits = slots.map((sl, idx) => {
+      const tr = archery.trees[sl.t];
+      return {
+        treeIdx: sl.t, dx: sl.dx, dy: sl.dy,
+        x: tr.x + sl.dx * tr.r,
+        y: tr.canopyY + sl.dy * tr.r,
+        type: pickGoodieType(),
+        alive: true,
+        grow: 1,
+        respawn: 0,
+        swayPhase: idx * 1.1
+      };
+    });
+
+    archery.arrows = [];
+    archery.people = [];
+    const activities = ['jog', 'balloon', 'walk', 'ball', 'jog', 'walk', 'wave'];
+    for (let i = 0; i < 7; i++) {
+      archery.people.push(createParkPerson(activities[i], true, i));
+    }
+    archery.parkBirds = [];
+    for (let i = 0; i < 4; i++) {
+      archery.parkBirds.push(createParkBird(true, i));
+    }
+    archery.personRespawn = 0;
+    archery.birdRespawn = 0;
+  }
+
+  function createParkBird(onScreen = false, idx = 0) {
+    const dir = idx % 2 === 0 ? 1 : -1;
+    const pal = PARK_BIRD_PALETTES[(Math.random() * PARK_BIRD_PALETTES.length) | 0];
+    const s = (14 + Math.random() * 4) * S;
+    const x = onScreen
+      ? (W * 0.28 + Math.random() * W * 0.62)
+      : (dir > 0 ? -s * 2 : W + s * 2);
+    // Fly right across the mid-sky flight path between bow and tree canopies!
+    const y = H * (0.24 + (idx % 4) * 0.085 + Math.random() * 0.03);
+    return {
+      x, y, dir,
+      speed: (75 + Math.random() * 65) * S,
+      s,
+      wingPhase: Math.random() * Math.PI * 2,
+      bobAmp: (5 + Math.random() * 6) * S,
+      bodyColor: pal.body,
+      wingColor: pal.wing
+    };
+  }
+
+  function createParkPerson(activity, onScreen = false, idx = 0) {
+    const acts = ['jog', 'walk', 'balloon', 'ball', 'wave'];
+    const act = activity || acts[(Math.random() * acts.length) | 0];
+    // Span from mid-park (right in front of the arrow arc!) all the way across the trees
+    const minX = W * 0.30;
+    const maxX = W * 0.94;
+    const dir = Math.random() < .5 ? 1 : -1;
+    const x = onScreen
+      ? (minX + ((idx + 0.5) / 7) * (maxX - minX))
+      : (Math.random() < .5 ? W + 24 * S : W * 0.28);
+    // Higher hill & mid-park lanes so visitors cross right in front of low/mid shots!
+    const lanes = [0.64, 0.68, 0.72, 0.76, 0.80, 0.70, 0.75];
+    const laneY = H * (lanes[idx % lanes.length] + (Math.random() - 0.5) * 0.02);
+    const speed = act === 'jog' ? (68 + Math.random() * 34) * S
+      : (act === 'walk' || act === 'balloon') ? (38 + Math.random() * 28) * S
+      : 0;
+    return {
+      x, y: laneY,
+      dir: onScreen ? dir : -1,
+      speed,
+      act,
+      phase: Math.random() * Math.PI * 2,
+      shirt: SHIRT_COLORS[(Math.random() * SHIRT_COLORS.length) | 0],
+      hair: HAIR_COLORS[(Math.random() * HAIR_COLORS.length) | 0],
+      balloon: BALLOON_COLS[(Math.random() * BALLOON_COLS.length) | 0],
+      scale: (0.98 + Math.random() * 0.22) * S
+    };
+  }
+
+  function updateArcheryLayout() {
+    if (!archery.trees.length) return;
+    archery.bowX = Math.max(46 * S, W * 0.11);
+    archery.bowY = H * 0.64;
+    archery.trees[0].x = W * 0.69; archery.trees[0].trunkBaseY = H * 0.75;
+    archery.trees[0].canopyY = H * 0.39; archery.trees[0].r = Math.min(W * 0.145, H * 0.23);
+    archery.trees[0].trunkW = 26 * S;
+    archery.trees[1].x = W * 0.87; archery.trees[1].trunkBaseY = H * 0.77;
+    archery.trees[1].canopyY = H * 0.42; archery.trees[1].r = Math.min(W * 0.145, H * 0.23);
+    archery.trees[1].trunkW = 28 * S;
+    archery.fruits.forEach(f => {
+      const tr = archery.trees[f.treeIdx];
+      f.x = tr.x + f.dx * tr.r;
+      f.y = tr.canopyY + f.dy * tr.r;
+    });
+  }
+
+  function archeryGravity() { return 460 * S; }
+  function archerySpeed()   { return (540 + archery.power * 260) * S; }
+
+  function aimArcheryAt(px, py) {
+    const dx = Math.max(24, px - archery.bowX);
+    const dy = py - archery.bowY;
+    // Slight upward lead so clicking directly on a tree fruit arcs cleanly into it
+    const dist = Math.hypot(dx, dy);
+    const lead = clamp(dist / Math.max(W, 300) * 0.24, 0.04, 0.26);
+    archery.targetAngle = clamp(Math.atan2(dy, dx) - lead, -1.15, 0.32);
+    archery.power = clamp(dist / (W * 0.78), 0.45, 1.0);
+  }
+
+  function fireArrow() {
+    if (state !== 'running' || activeGame !== 'archery' || archery.cooldown > 0) return;
+    const sp = archerySpeed();
+    const ang = archery.angle;
+    archery.arrows.push({
+      x: archery.bowX + Math.cos(ang) * 26 * S,
+      y: archery.bowY + Math.sin(ang) * 26 * S,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp,
+      ang
+    });
+    archery.cooldown = 0.34;
+    burstSparks(archery.bowX + Math.cos(ang) * 22 * S, archery.bowY + Math.sin(ang) * 22 * S, '#BB916F', 5);
+  }
+
+  function updateArchery(dtSec) {
+    timeLeft = Math.max(0, timeLeft - dtSec);
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      completeGame(score >= CONFIG.unlockScore, 'time');
+      return;
+    }
+
+    archery.time += dtSec;
+    archery.cooldown = Math.max(0, archery.cooldown - dtSec);
+
+    // Keyboard aim
+    if (keys.up)   archery.targetAngle = clamp(archery.targetAngle - 1.35 * dtSec, -1.15, 0.32);
+    if (keys.down) archery.targetAngle = clamp(archery.targetAngle + 1.35 * dtSec, -1.15, 0.32);
+    archery.angle += (archery.targetAngle - archery.angle) * (1 - Math.exp(-16 * dtSec));
+
+    // Clouds drift
+    archery.clouds.forEach(cl => {
+      cl.x += cl.sp * dtSec;
+      if (cl.x > W + cl.s * 2.5) cl.x = -cl.s * 2.5;
+    });
+
+    // Fruits sway & regrow
+    archery.fruits.forEach(f => {
+      f.swayPhase += 2.2 * dtSec;
+      if (!f.alive) {
+        f.respawn -= dtSec;
+        if (f.respawn <= 0) {
+          f.type = pickGoodieType();
+          f.alive = true;
+          f.grow = 0.05;
+        }
+      } else if (f.grow < 1) {
+        f.grow = Math.min(1, f.grow + 3.2 * dtSec);
+      }
+    });
+
+    // Park visitors walking / jogging / activities across mid-to-right park
+    const minPX = W * 0.28, maxPX = W * 0.95;
+    archery.people.forEach(p => {
+      p.phase += (p.act === 'jog' ? 10 : p.speed > 0 ? 6.5 : 4.2) * dtSec;
+      if (p.speed > 0) {
+        p.x += p.dir * p.speed * dtSec;
+        if (p.x < minPX) { p.x = minPX; p.dir = 1; }
+        if (p.x > maxPX) { p.x = maxPX; p.dir = -1; }
+      }
+    });
+    if (archery.people.length < 6) {
+      archery.personRespawn -= dtSec;
+      if (archery.personRespawn <= 0) {
+        archery.people.push(createParkPerson(null, false, archery.people.length));
+        archery.personRespawn = 2.0;
+      }
+    }
+
+    // Friendly park birds flying across the arrow trajectory
+    archery.parkBirds.forEach(b => {
+      b.x += b.dir * b.speed * dtSec;
+      b.wingPhase += 13 * dtSec;
+      if (b.dir > 0 && b.x > W + b.s * 2.5) {
+        b.x = -b.s * 2.2;
+        b.y = H * (0.24 + Math.random() * 0.32);
+      } else if (b.dir < 0 && b.x < -b.s * 2.5) {
+        b.x = W + b.s * 2.2;
+        b.y = H * (0.24 + Math.random() * 0.32);
+      }
+    });
+    if (archery.parkBirds.length < 4) {
+      archery.birdRespawn -= dtSec;
+      if (archery.birdRespawn <= 0) {
+        archery.parkBirds.push(createParkBird(false, archery.parkBirds.length));
+        archery.birdRespawn = 2.2;
+      }
+    }
+
+    function applyArcheryPenalty(px, py, label, toastLabel) {
+      score = Math.max(0, score - 50);
+      ui.score.textContent = score; bump(ui.score);
+      setCombo(0);
+      lives = Math.max(0, lives - 1);
+      renderLives();
+      shake = 20; flash = 1;
+      wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+      addPop(px, py - 10, label, '#D93B4E');
+      burstSparks(px, py, '#FFFFFF', 14);
+      burstSparks(px, py, '#FFD166', 10);
+      toast(`${toastLabel} −50 pts (${lives} ❤️ left)`);
+      if (navigator.vibrate) navigator.vibrate(120);
+      if (lives <= 0) {
+        completeGame(score >= CONFIG.unlockScore, 'lives');
+        return true;
+      }
+      return false;
+    }
+
+    // Arrows physics & collisions
+    const g = archeryGravity();
+    for (let i = archery.arrows.length - 1; i >= 0; i--) {
+      const a = archery.arrows[i];
+      a.vy += g * dtSec;
+      a.x += a.vx * dtSec;
+      a.y += a.vy * dtSec;
+      a.ang = Math.atan2(a.vy, a.vx);
+
+      const tipX = a.x + Math.cos(a.ang) * 16 * S;
+      const tipY = a.y + Math.sin(a.ang) * 16 * S;
+
+      // 1. Check hit on friendly park birds (checked BEFORE fruits because birds fly in front!)
+      let hit = false;
+      for (let bIdx = archery.parkBirds.length - 1; bIdx >= 0; bIdx--) {
+        const b = archery.parkBirds[bIdx];
+        const by = b.y + Math.sin(b.wingPhase * .5) * b.bobAmp;
+        if (Math.hypot(tipX - b.x, tipY - by) <= b.s * 1.15) {
+          archery.arrows.splice(i, 1);
+          archery.parkBirds.splice(bIdx, 1);
+          archery.birdRespawn = 2.2;
+          burstSparks(b.x, by, b.bodyColor, 12);
+          if (applyArcheryPenalty(b.x, by, 'Bird! −50', '🐦 Hit a friendly bird!')) return;
+          hit = true;
+          break;
+        }
+      }
+      if (hit) continue;
+
+      // 2. Check hit on park visitors (checked BEFORE fruits because visitors stand in front!)
+      for (let j = archery.people.length - 1; j >= 0; j--) {
+        const p = archery.people[j];
+        const px = p.x;
+        const py = p.y - 24 * p.scale;
+        if (Math.abs(tipX - px) <= 20 * p.scale && Math.abs(tipY - py) <= 30 * p.scale) {
+          archery.arrows.splice(i, 1);
+          archery.people.splice(j, 1);
+          archery.personRespawn = 2.0;
+          if (applyArcheryPenalty(px, py, 'Oops! −50', '🙈 Hit a park visitor!')) return;
+          hit = true;
+          break;
+        }
+      }
+      if (hit) continue;
+
+      // 3. Check hit on tree product-fruits
+      for (const f of archery.fruits) {
+        if (!f.alive || f.grow < 0.45) continue;
+        const fx = f.x + Math.sin(f.swayPhase) * 3 * S;
+        const fy = f.y + Math.cos(f.swayPhase * 0.7) * 2 * S;
+        const hitR = 22 * S;
+        if (Math.hypot(tipX - fx, tipY - fy) <= hitR) {
+          f.alive = false;
+          f.respawn = 1.6 + Math.random() * 1.4;
+          archery.arrows.splice(i, 1);
+          const t = TYPES[f.type];
+          addPoints(t.pts, fx, fy, t.color);
+          hit = true;
+          if (state !== 'running') return;
+          break;
+        }
+      }
+      if (hit) continue;
+
+      // 4. Remove off-screen arrows (missed)
+      if (a.x > W + 40 || a.x < -40 || a.y > H + 30 || a.y < -120) {
+        archery.arrows.splice(i, 1);
+        if (combo > 0) setCombo(0);
+      }
+    }
+  }
+
+  function drawParkCloud(x, y, s) {
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.beginPath();
+    ctx.arc(x, y, s * .65, 0, Math.PI * 2);
+    ctx.arc(x + s * .55, y - s * .15, s * .75, 0, Math.PI * 2);
+    ctx.arc(x + s * 1.15, y, s * .6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawParkTree(tr) {
+    // Trunk
+    ctx.fillStyle = '#8D6E63';
+    rr(ctx, tr.x - tr.trunkW * .5, tr.canopyY + tr.r * .25, tr.trunkW, tr.trunkBaseY - (tr.canopyY + tr.r * .25), 6 * S);
+    ctx.fill();
+    // Subtle trunk highlight
+    ctx.fillStyle = '#A1887F';
+    ctx.fillRect(tr.x - tr.trunkW * .25, tr.canopyY + tr.r * .35, tr.trunkW * .22, tr.trunkBaseY - (tr.canopyY + tr.r * .45));
+
+    // Layered natural fluffy canopy
+    const r = tr.r;
+    ctx.fillStyle = '#3E9B47';
+    ctx.beginPath();
+    ctx.arc(tr.x - r * .46, tr.canopyY + r * .14, r * .62, 0, Math.PI * 2);
+    ctx.arc(tr.x + r * .48, tr.canopyY + r * .14, r * .6, 0, Math.PI * 2);
+    ctx.arc(tr.x, tr.canopyY - r * .22, r * .72, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#56B85A';
+    ctx.beginPath();
+    ctx.arc(tr.x - r * .34, tr.canopyY + r * .02, r * .52, 0, Math.PI * 2);
+    ctx.arc(tr.x + r * .34, tr.canopyY + r * .04, r * .5, 0, Math.PI * 2);
+    ctx.arc(tr.x, tr.canopyY - r * .18, r * .6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#74CC72';
+    ctx.beginPath();
+    ctx.arc(tr.x - r * .16, tr.canopyY - r * .28, r * .32, 0, Math.PI * 2);
+    ctx.arc(tr.x + r * .24, tr.canopyY - r * .14, r * .26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawParkPerson(p) {
+    const sc = p.scale;
+    const walkSwing = p.speed > 0 ? Math.sin(p.phase) * 7 * sc : 0;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(46, 98, 46, 0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 2 * sc, 13 * sc, 4 * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Legs
+    ctx.strokeStyle = '#37474F';
+    ctx.lineWidth = 4.2 * sc;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-4 * sc, -14 * sc); ctx.lineTo(-4 * sc - walkSwing * .6, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(4 * sc, -14 * sc); ctx.lineTo(4 * sc + walkSwing * .6, 0); ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = p.shirt;
+    rr(ctx, -9.5 * sc, -32 * sc, 19 * sc, 20 * sc, 7 * sc);
+    ctx.fill();
+
+    // Arms (activity-specific)
+    ctx.strokeStyle = '#FFCEAA';
+    ctx.lineWidth = 3.8 * sc;
+    if (p.act === 'wave') {
+      const waveY = -36 * sc + Math.sin(p.phase * 1.6) * 5 * sc;
+      ctx.beginPath(); ctx.moveTo(-8 * sc, -26 * sc); ctx.lineTo(-14 * sc, -17 * sc); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8 * sc, -26 * sc); ctx.lineTo(15 * sc, waveY); ctx.stroke();
+    } else if (p.act === 'balloon') {
+      ctx.beginPath(); ctx.moveTo(-8 * sc, -26 * sc); ctx.lineTo(-13 * sc, -17 * sc + walkSwing * .3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8 * sc, -26 * sc); ctx.lineTo(14 * sc, -30 * sc); ctx.stroke();
+      // Balloon string & balloon
+      const bx = 17 * sc + Math.sin(p.phase * .8) * 3 * sc;
+      const by = -58 * sc + Math.cos(p.phase * .8) * 2 * sc;
+      ctx.strokeStyle = 'rgba(90,90,90,.55)'; ctx.lineWidth = 1.2 * sc;
+      ctx.beginPath(); ctx.moveTo(14 * sc, -30 * sc); ctx.lineTo(bx, by + 9 * sc); ctx.stroke();
+      ctx.fillStyle = p.balloon;
+      ctx.beginPath(); ctx.ellipse(bx, by, 7.5 * sc, 9.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.ellipse(bx - 2.5 * sc, by - 3 * sc, 2 * sc, 3.2 * sc, -.3, 0, Math.PI * 2); ctx.fill();
+    } else if (p.act === 'ball') {
+      const bounce = Math.abs(Math.sin(p.phase)) * 12 * sc;
+      ctx.beginPath(); ctx.moveTo(-8 * sc, -26 * sc); ctx.lineTo(-13 * sc, -18 * sc); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8 * sc, -26 * sc); ctx.lineTo(14 * sc, -20 * sc - bounce * .25); ctx.stroke();
+      ctx.fillStyle = '#FFCA28';
+      ctx.beginPath(); ctx.arc(17 * sc, -4 * sc - bounce, 5 * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#EF6C00'; ctx.lineWidth = 1.2 * sc; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(-8 * sc, -26 * sc); ctx.lineTo(-13 * sc, -17 * sc - walkSwing * .4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8 * sc, -26 * sc); ctx.lineTo(13 * sc, -17 * sc + walkSwing * .4); ctx.stroke();
+    }
+
+    // Head
+    ctx.fillStyle = '#FFCEAA';
+    ctx.beginPath(); ctx.arc(0, -40 * sc, 8.8 * sc, 0, Math.PI * 2); ctx.fill();
+    // Hair cap
+    ctx.fillStyle = p.hair;
+    ctx.beginPath(); ctx.arc(0, -41.5 * sc, 8.8 * sc, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    // Eyes & smile
+    ctx.fillStyle = '#2B1520';
+    ctx.beginPath(); ctx.arc(-2.8 * sc, -40.5 * sc, 1.2 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2.8 * sc, -40.5 * sc, 1.2 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7A4030'; ctx.lineWidth = 1.2 * sc;
+    ctx.beginPath(); ctx.arc(0, -38.5 * sc, 2.8 * sc, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawArcherBow() {
+    const bx = archery.bowX, by = archery.bowY;
+    // Cute grassy mound on the left
+    ctx.fillStyle = '#5BB756';
+    ctx.beginPath(); ctx.ellipse(bx, H * 0.84, 58 * S, 26 * S, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cute kid archer standing behind the bow
+    ctx.save();
+    ctx.translate(bx - 16 * S, by + 22 * S);
+    ctx.fillStyle = '#602D44';
+    rr(ctx, -10 * S, -22 * S, 20 * S, 24 * S, 7 * S); ctx.fill();
+    ctx.fillStyle = '#FFCEAA';
+    ctx.beginPath(); ctx.arc(0, -31 * S, 9.5 * S, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#BB916F';
+    ctx.beginPath(); ctx.arc(0, -33 * S, 9.6 * S, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-10 * S, -35 * S, 22 * S, 3 * S);
+    ctx.fillStyle = '#2B1520';
+    ctx.beginPath(); ctx.arc(3.5 * S, -31 * S, 1.4 * S, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // Rotating Bow
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.rotate(archery.angle);
+
+    // Bowstring
+    const pull = archery.cooldown > 0 ? 0 : 7 * S;
+    ctx.strokeStyle = '#FFF8F0'; ctx.lineWidth = 2 * S;
+    ctx.beginPath();
+    ctx.moveTo(4 * S, -24 * S);
+    ctx.lineTo(-4 * S - pull, 0);
+    ctx.lineTo(4 * S, 24 * S);
+    ctx.stroke();
+
+    // Bow arc
+    ctx.strokeStyle = '#7A4F30'; ctx.lineWidth = 5 * S; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(-4 * S, 0, 26 * S, -Math.PI * 0.42, Math.PI * 0.42);
+    ctx.stroke();
+
+    // Plum grip
+    ctx.strokeStyle = '#602D44'; ctx.lineWidth = 6 * S;
+    ctx.beginPath(); ctx.moveTo(21 * S, -6 * S); ctx.lineTo(21 * S, 6 * S); ctx.stroke();
+
+    // Ready arrow on bow
+    if (archery.cooldown <= 0) {
+      drawArrowShape(ctx, 8 * S - pull, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  function drawArrowShape(c, x, y, ang) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    // Shaft
+    c.strokeStyle = '#8D6E63'; c.lineWidth = 2.8 * S; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-16 * S, 0); c.lineTo(14 * S, 0); c.stroke();
+    // Fletching feathers (brand plum + tan)
+    c.fillStyle = '#602D44';
+    c.beginPath();
+    c.moveTo(-16 * S, 0); c.lineTo(-22 * S, -5.5 * S); c.lineTo(-12 * S, -1.5 * S); c.closePath(); c.fill();
+    c.fillStyle = '#BB916F';
+    c.beginPath();
+    c.moveTo(-16 * S, 0); c.lineTo(-22 * S, 5.5 * S); c.lineTo(-12 * S, 1.5 * S); c.closePath(); c.fill();
+    // Arrowhead
+    c.fillStyle = '#431D2F';
+    c.beginPath();
+    c.moveTo(18 * S, 0); c.lineTo(10 * S, -4.5 * S); c.lineTo(12 * S, 0); c.lineTo(10 * S, 4.5 * S);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+
+  function renderArchery() {
+    // 1. Sunny natural park sky
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, '#AEE2FF');
+    sky.addColorStop(0.6, '#DCF5FF');
+    sky.addColorStop(1, '#FFFDF2');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Warm sun
+    const sunX = W * 0.16, sunY = H * 0.16;
+    ctx.fillStyle = 'rgba(255, 224, 102, 0.25)';
+    ctx.beginPath(); ctx.arc(sunX, sunY, 44 * S, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFE066';
+    ctx.beginPath(); ctx.arc(sunX, sunY, 24 * S, 0, Math.PI * 2); ctx.fill();
+
+    // Fluffy clouds
+    archery.clouds.forEach(cl => drawParkCloud(cl.x, cl.y, cl.s));
+
+    // Distant rolling hills
+    ctx.fillStyle = '#A8E088';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.68);
+    ctx.quadraticCurveTo(W * 0.26, H * 0.52, W * 0.55, H * 0.65);
+    ctx.quadraticCurveTo(W * 0.80, H * 0.54, W, H * 0.64);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    // Foreground park lawn
+    const grass = ctx.createLinearGradient(0, H * 0.66, 0, H);
+    grass.addColorStop(0, '#72C964');
+    grass.addColorStop(1, '#54AC4D');
+    ctx.fillStyle = grass;
+    ctx.fillRect(0, H * 0.68, W, H * 0.32);
+
+    // Warm sandy park walking path on the right
+    ctx.fillStyle = '#F2E0BD';
+    ctx.beginPath();
+    ctx.ellipse(W * 0.74, H * 0.84, W * 0.32, H * 0.11, -0.04, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute minimalist park bench near trees
+    const bx = W * 0.54, by = H * 0.73;
+    ctx.fillStyle = '#8D6E63';
+    ctx.fillRect(bx - 22 * S, by - 8 * S, 44 * S, 5 * S);
+    ctx.fillRect(bx - 20 * S, by - 15 * S, 40 * S, 4 * S);
+    ctx.fillStyle = '#5D4037';
+    ctx.fillRect(bx - 18 * S, by - 8 * S, 4 * S, 13 * S);
+    ctx.fillRect(bx + 14 * S, by - 8 * S, 4 * S, 13 * S);
+
+    // Tiny wildflowers
+    const flowers = [[.24,.77,'#FF8FAB'],[.33,.83,'#FFD166'],[.41,.74,'#FFFFFF'],[.60,.90,'#FFD166'],[.88,.92,'#FF8FAB']];
+    flowers.forEach(([fx, fy, col]) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(W * fx, H * fy, 3.2 * S, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 2. Right-side park trees
+    archery.trees.forEach(drawParkTree);
+
+    // 3. Hanging product-fruits on trees
+    archery.fruits.forEach(f => {
+      if (!f.alive) return;
+      const fx = f.x + Math.sin(f.swayPhase) * 3 * S;
+      const fy = f.y + Math.cos(f.swayPhase * 0.7) * 2 * S;
+      // Tiny twig
+      ctx.strokeStyle = '#6D4C41'; ctx.lineWidth = 2 * S;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - 16 * S); ctx.lineTo(fx, fy - 4 * S); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.scale(f.grow, f.grow);
+      ctx.rotate(Math.sin(f.swayPhase) * 0.12);
+      ctx.shadowColor = 'rgba(20, 60, 20, 0.25)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 3;
+      const sz = (f.type === 'pencil' ? 20 : 17) * S;
+      TYPES[f.type].draw(ctx, sz);
+      ctx.restore();
+    });
+
+    // 4. Park visitors (sorted by Y for depth)
+    [...archery.people].sort((a, b) => a.y - b.y).forEach(drawParkPerson);
+
+    // 5. Friendly park birds flying across the sky in front of the trees
+    archery.parkBirds.forEach(b => {
+      const savedY = b.y;
+      b.y = savedY + Math.sin(b.wingPhase * .5) * b.bobAmp;
+      drawBird(ctx, b);
+      b.y = savedY;
+    });
+
+    // 6. Left-side archer & bow
+    drawArcherBow();
+
+    // 7. Flying arrows
+    archery.arrows.forEach(a => drawArrowShape(ctx, a.x, a.y, a.ang));
+  }
+
+  /* =========================================================
+     MASTER LOOP, RESIZE, MODE SWITCHING & COMPLETION
+     ========================================================= */
+  function resize() {
+    const r = wrap.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const oldW = W || r.width;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    S = clamp(Math.min(W / 680, H / 460), .72, 1.15);
+
+    player.w = 94 * S; player.h = 78 * S;
+    player.y = H - player.h - 14 * S;
+    const k = W / oldW;
+    player.x = player.x ? clamp(player.x * k, player.w / 2, W - player.w / 2) : W / 2;
+    player.tx = player.tx ? clamp(player.tx * k, player.w / 2, W - player.w / 2) : W / 2;
+    items.forEach(it => { it.x *= k; });
+    birds.forEach(b => { b.x *= k; b.s = 19 * S; });
+
+    if (archery.trees.length) updateArcheryLayout();
+    if (state !== 'running') render();
+  }
+
+  function render() {
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    if (shake > 0) ctx.translate((Math.random() - .5) * shake * .6, (Math.random() - .5) * shake * .6);
+
+    if (activeGame === 'archery') renderArchery();
+    else renderCatch();
 
     sparks.forEach(p => {
       ctx.globalAlpha = clamp(p.life / .45, 0, 1);
@@ -728,7 +1307,7 @@
     ctx.restore();
 
     if (flash > 0) {
-      ctx.fillStyle = `rgba(217,59,78,${flash * .2})`;
+      ctx.fillStyle = `rgba(217,59,78,${flash * .22})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -737,24 +1316,103 @@
     if (state !== 'running') return;
     const dtSec = Math.min(0.05, Math.max(0.001, (t - last) / 1000));
     last = t;
-    update(dtSec);
+
+    if (activeGame === 'archery') updateArchery(dtSec);
+    else updateCatch(dtSec);
+
+    pops.forEach(p => { p.y -= 55 * S * dtSec; p.life -= dtSec; });
+    pops = pops.filter(p => p.life > 0);
+    sparks.forEach(p => { p.x += p.vx * dtSec; p.y += p.vy * dtSec; p.vy += 420 * S * dtSec; p.life -= dtSec; });
+    sparks = sparks.filter(p => p.life > 0);
+    shake = Math.max(0, shake - 60 * dtSec);
+    flash = Math.max(0, flash - 2.8 * dtSec);
+    if (bagPulse > 0) bagPulse = Math.max(0, bagPulse - 4.5 * dtSec);
+    else if (bagPulse < 0) bagPulse = Math.min(0, bagPulse + 4.5 * dtSec);
+
     render();
     if (state === 'running') raf = requestAnimationFrame(loop);
   }
 
-  function showOverlay(title, html, btn) {
+  function showGameSelector() {
+    state = 'select';
+    cancelAnimationFrame(raf);
+    keys.left = keys.right = keys.up = keys.down = false;
+    ui.gameTitle.textContent = 'Wise Games Arcade 🎮';
+    ui.ovSelect.hidden = false;
+    ui.ovDefault.hidden = true;
+    ui.ovClaim.hidden = true;
+    overlay.classList.remove('hidden');
+    render();
+  }
+
+  function applyGameUI(mode) {
+    const isArchery = mode === 'archery';
+    ui.gameTitle.textContent = isArchery ? 'Wise Park Archery 🏹' : 'Catch the Wise Deals 🛍️';
+    ui.timer.hidden = false;
+    ui.lives.hidden = !isArchery;
+    ui.legendEgg.hidden = isArchery;
+    ui.legendPerson.hidden = !isArchery;
+    canvas.classList.toggle('mode-archery', isArchery);
+  }
+
+  function startSelectedGame(mode) {
+    activeGame = mode || activeGame;
+    applyGameUI(activeGame);
+
+    pops = []; sparks = [];
+    score = 0; mult = 1; bagPulse = 0; shake = 0; flash = 0;
+    setCombo(0);
+    ui.score.textContent = 0;
+
+    if (activeGame === 'archery') {
+      lives = CONFIG.archeryLives;
+      renderLives();
+      timeLeft = CONFIG.archerySeconds;
+      updateTimerDisplay();
+      archery.angle = archery.targetAngle = -0.32;
+      archery.power = 0.8;
+      archery.cooldown = 0.15;
+      setupArcheryScene();
+      toast('🏹 Aim at the tree products — watch out for visitors & birds!');
+    } else {
+      items = []; birds = [];
+      timeLeft = CONFIG.roundSeconds;
+      updateTimerDisplay();
+      spawnIn = 0.35;
+      player.x = player.tx = W / 2;
+      player.vx = 0; player.tilt = 0;
+      for (let i = 0; i < 3; i++) birds.push(createBird(false));
+    }
+    run();
+  }
+
+  function run() {
+    overlay.classList.add('hidden');
+    state = 'running';
+    canvas.focus({ preventScroll: true });
+    last = performance.now();
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (state !== 'running') return;
+    state = 'paused';
+    cancelAnimationFrame(raf);
+    keys.left = keys.right = keys.up = keys.down = false;
+    ui.ovSelect.hidden = true;
     ui.ovClaim.hidden = true;
     ui.ovDefault.hidden = false;
-    ui.title.textContent = title;
-    ui.text.innerHTML = html;
-    ui.start.textContent = btn;
+    ui.title.textContent = 'Paused ⏸';
+    ui.text.innerHTML = `Current score: <b>${score}</b> / ${CONFIG.unlockScore} &nbsp;•&nbsp; Best: <b>${best}</b>`;
+    ui.start.textContent = '▶ Resume';
     overlay.classList.remove('hidden');
   }
 
-  function completeGame(won) {
+  function completeGame(won, reason = 'finish') {
     state = 'finished';
     cancelAnimationFrame(raf);
-    keys.left = keys.right = false;
+    keys.left = keys.right = keys.up = keys.down = false;
     updateTimerDisplay();
     render();
 
@@ -765,12 +1423,17 @@
       ui.claimIntro.innerHTML = 'Enter your name and email to save your win and unlock your <b>10% discount code</b>.';
       ui.claimBtn.textContent = 'Save & Unlock 10% Code';
     } else {
-      toast(`Game complete! Final score: ${score}`);
-      ui.claimTitle.textContent = 'Game Complete! 🛍️';
-      ui.claimIntro.innerHTML = `You scored <b>${score}</b> points! Enter your name and email to save your score — reach <b>${CONFIG.unlockScore}</b> to win <b>10% OFF</b>.`;
+      const heading = reason === 'lives' ? 'Game Over! 🏹' : 'Game Complete! 🛍️';
+      const sub = reason === 'lives'
+        ? `All 3 lifelines used! Final score: <b>${score}</b>. Enter your name &amp; email to save your score — reach <b>${CONFIG.unlockScore}</b> for <b>10% OFF</b>!`
+        : `You scored <b>${score}</b> points! Enter your name &amp; email to save your score — reach <b>${CONFIG.unlockScore}</b> to win <b>10% OFF</b>.`;
+      toast(`${heading} Score: ${score}`);
+      ui.claimTitle.textContent = heading;
+      ui.claimIntro.innerHTML = sub;
       ui.claimBtn.textContent = 'Save My Score';
     }
 
+    ui.ovSelect.hidden = true;
     ui.ovDefault.hidden = true;
     ui.ovClaim.hidden = false;
     ui.claimForm.hidden = false;
@@ -779,35 +1442,6 @@
     ui.claimMsg.className = 'form-msg';
     overlay.classList.remove('hidden');
     setTimeout(() => ui.claimName.focus(), 120);
-  }
-
-  function startGame() {
-    items = []; birds = []; pops = []; sparks = [];
-    score = 0; mult = 1; bagPulse = 0;
-    timeLeft = CONFIG.roundSeconds;
-    setCombo(0);
-    ui.score.textContent = 0;
-    updateTimerDisplay();
-    spawnIn = 0.35;
-    player.x = player.tx = W / 2;
-    player.vx = 0; player.tilt = 0;
-    for (let i = 0; i < 3; i++) birds.push(createBird(false));
-    run();
-  }
-  function run() {
-    overlay.classList.add('hidden');
-    state = 'running';
-    canvas.focus({ preventScroll: true });
-    last = performance.now();
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(loop);
-  }
-  function pause() {
-    if (state !== 'running') return;
-    state = 'paused';
-    cancelAnimationFrame(raf);
-    keys.left = keys.right = false;
-    showOverlay('Paused ⏸', `Current score: <b>${score}</b> / ${CONFIG.unlockScore} &nbsp;•&nbsp; Best: <b>${best}</b>`, '▶ Resume');
   }
 
   function showReward(code) {
@@ -836,12 +1470,28 @@
   wireCopy($('#copyBtn'), () => $('#codeText').textContent);
   wireCopy(ui.claimCopyBtn, () => ui.claimCodeText.textContent);
 
-  ui.start.addEventListener('click', () => (state === 'paused' ? run() : startGame()));
-  ui.playAgainBtn.addEventListener('click', startGame);
-  ui.pauseBtn.addEventListener('click', () => (state === 'running' ? pause() : state === 'paused' ? run() : state === 'idle' ? startGame() : null));
+  // Game selector & HUD button events
+  $$('.game-choice').forEach(btn => {
+    btn.addEventListener('click', () => startSelectedGame(btn.dataset.game));
+    btn.addEventListener('pointerenter', () => {
+      if (state === 'select' && activeGame !== btn.dataset.game) {
+        activeGame = btn.dataset.game;
+        render();
+      }
+    });
+  });
+  ui.start.addEventListener('click', () => (state === 'paused' ? run() : startSelectedGame(activeGame)));
+  ui.playAgainBtn.addEventListener('click', () => startSelectedGame(activeGame));
+  ui.switchGameBtn.addEventListener('click', showGameSelector);
+  ui.changeGameBtn.addEventListener('click', showGameSelector);
+  ui.claimSwitchBtn.addEventListener('click', showGameSelector);
+  ui.pauseBtn.addEventListener('click', () => {
+    if (state === 'running') pause();
+    else if (state === 'paused') run();
+  });
   ui.finishBtn.addEventListener('click', () => {
     if (state === 'running' || state === 'paused') {
-      completeGame(score >= CONFIG.unlockScore);
+      completeGame(score >= CONFIG.unlockScore, 'finish');
     }
   });
 
@@ -899,22 +1549,44 @@
     }
   });
 
-  // Pointer & mobile touch controls
-  const pointerX = e => e.clientX - canvas.getBoundingClientRect().left;
+  // Pointer & mobile touch controls for both games
+  const pointerPos = e => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
   canvas.addEventListener('pointermove', e => {
     if (state !== 'running') return;
-    player.mode = 'pointer';
-    player.tx = pointerX(e);
+    const p = pointerPos(e);
+    if (activeGame === 'archery') {
+      aimArcheryAt(p.x, p.y);
+    } else {
+      player.mode = 'pointer';
+      player.tx = p.x;
+    }
   });
   canvas.addEventListener('pointerdown', e => {
     if (state !== 'running') return;
-    player.mode = 'pointer';
-    player.tx = pointerX(e);
-    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    const p = pointerPos(e);
+    if (activeGame === 'archery') {
+      aimArcheryAt(p.x, p.y);
+      archery.angle = archery.targetAngle; // snap smoothly on direct tap/click
+      fireArrow();
+    } else {
+      player.mode = 'pointer';
+      player.tx = p.x;
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+    }
   });
 
+  // Keyboard controls for both games
   addEventListener('keydown', e => {
-    if (state === 'running') {
+    if (state !== 'running') return;
+    if (activeGame === 'archery') {
+      if (['ArrowUp', 'w', 'W'].includes(e.key)) { keys.up = true; e.preventDefault(); }
+      if (['ArrowDown', 's', 'S'].includes(e.key)) { keys.down = true; e.preventDefault(); }
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fireArrow(); }
+      if (['p', 'P', 'Escape'].includes(e.key)) pause();
+    } else {
       if (['ArrowLeft', 'a', 'A'].includes(e.key)) { keys.left = true; player.mode = 'keys'; e.preventDefault(); }
       if (['ArrowRight', 'd', 'D'].includes(e.key)) { keys.right = true; player.mode = 'keys'; e.preventDefault(); }
       if (['p', 'P', 'Escape'].includes(e.key)) pause();
@@ -923,6 +1595,8 @@
   addEventListener('keyup', e => {
     if (['ArrowLeft', 'a', 'A'].includes(e.key)) keys.left = false;
     if (['ArrowRight', 'd', 'D'].includes(e.key)) keys.right = false;
+    if (['ArrowUp', 'w', 'W'].includes(e.key)) keys.up = false;
+    if (['ArrowDown', 's', 'S'].includes(e.key)) keys.down = false;
   });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -930,7 +1604,9 @@
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(wrap);
   else addEventListener('resize', resize);
   resize();
-  seedDemo();
+  seedCatchDemo();
+  setupArcheryScene();
+  renderLives();
   render();
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { drawLegend(); if (state !== 'running') render(); });

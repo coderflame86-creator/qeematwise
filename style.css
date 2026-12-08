@@ -463,6 +463,8 @@ a { color: inherit; }
   background: var(--danger); color: #fff; border-color: transparent;
   animation: bump .6s ease infinite;
 }
+.lives { letter-spacing: 2px; font-size: .88rem; }
+.lives .lost { filter: grayscale(1); opacity: .28; }
 .hud-btn {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -529,6 +531,7 @@ a { color: inherit; }
   60% { transform: translateX(-4px); } 80% { transform: translateX(3px); }
 }
 #game { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+#game.mode-archery { cursor: crosshair; }
 
 .game-overlay {
   position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
@@ -549,6 +552,59 @@ a { color: inherit; }
 .overlay-card h3 { font-size: 1.4rem; color: var(--plum); margin-bottom: 8px; }
 .overlay-card p { font-size: .86rem; color: var(--muted); margin: 0 0 16px; }
 .overlay-card p b { color: var(--plum); font-size: 1.08em; }
+
+.select-card { max-width: 500px; width: 100%; padding: 20px 18px; }
+.game-choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  text-align: left;
+}
+.game-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 14px 14px 12px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: linear-gradient(160deg, var(--plum-soft), var(--bg));
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.34,1.56,.64,1), border-color .2s, box-shadow .2s;
+}
+.game-choice.choice-park {
+  background: linear-gradient(160deg, #E8F8EC, #F7FBF3);
+  border-color: rgba(76, 175, 80, 0.35);
+}
+.game-choice:hover {
+  transform: translateY(-3px);
+  border-color: var(--plum);
+  box-shadow: 0 10px 24px rgba(96, 45, 68, 0.16);
+}
+.game-choice.choice-park:hover {
+  border-color: #43A047;
+  box-shadow: 0 10px 24px rgba(67, 160, 71, 0.22);
+}
+.choice-emoji { font-size: 1.8rem; line-height: 1; }
+.game-choice strong { font-family: var(--font-display); font-size: 1.02rem; color: var(--plum); }
+.game-choice.choice-park strong { color: #2E7D32; }
+.game-choice small { font-size: .76rem; color: var(--muted); line-height: 1.35; flex: 1; }
+.choice-cta {
+  margin-top: 6px;
+  display: inline-flex; align-items: center;
+  padding: 5px 14px; border-radius: 999px;
+  background: var(--plum); color: #fff;
+  font-family: var(--font-display); font-weight: 600; font-size: .82rem;
+}
+.game-choice.choice-park .choice-cta { background: #388E3C; }
+
+.ov-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.btn-outline {
+  background: var(--surface);
+  color: var(--plum);
+  border: 2px solid var(--border);
+  padding: 9px 16px;
+}
+.btn-outline:hover { background: var(--plum-soft); border-color: var(--plum); }
 
 .claim-card { max-width: 390px; width: 100%; }
 .claim-form { display: flex; flex-direction: column; gap: 9px; }
@@ -639,6 +695,8 @@ a { color: inherit; }
 
   .left-panel { padding: 16px 14px; gap: 14px; }
   .hero-block h1 { font-size: 1.85rem; }
+  .game-choices { grid-template-columns: 1fr; }
+  .select-card { padding: 16px 14px; }
   .input-row { flex-direction: column; }
   .input-row .btn { width: 100%; }
   .reward { flex-wrap: wrap; }
