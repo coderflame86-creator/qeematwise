@@ -448,7 +448,7 @@
   let W = 0, H = 0, S = 1;
   let activeGame = CONFIG.enableCatchGame ? 'catch' : 'archery'; // 'catch' | 'archery'
   let state = CONFIG.enableCatchGame ? 'select' : 'idle';        // 'select' | 'idle' | 'running' | 'paused' | 'finished'
-  let score = 0, combo = 0, mult = 1;
+  let score = 0, finalScore = 0, combo = 0, mult = 1;
   let timeLeft = CONFIG.enableCatchGame ? CONFIG.roundSeconds : CONFIG.archerySeconds;
   let lives = CONFIG.archeryLives;
   let last = 0, raf = 0, shake = 0, flash = 0, bagPulse = 0;
@@ -1705,9 +1705,12 @@
 
   function completeGame(won, reason = 'finish') {
     state = 'finished';
+    finalScore = score;
+    archery.charging = false;
+    archery.charge = 0;
     cancelAnimationFrame(raf);
     keys.left = keys.right = keys.up = keys.down = false;
-    updateTimerDisplay();
+    updateTimerDisplay(true);
     render();
 
     if (won) {
@@ -1812,7 +1815,7 @@
     ui.claimMsg.textContent = '';
 
     const fd = new FormData(ui.claimForm);
-    fd.append('score', String(score));
+    fd.append('score', String(finalScore));
     try {
       const res = await fetch(CONFIG.claimEndpoint, { method: 'POST', body: fd });
       const data = await res.json().catch(() => ({}));

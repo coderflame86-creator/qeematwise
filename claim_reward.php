@@ -91,29 +91,54 @@ if ($email === '' || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE
     respond(422, ['ok' => false, 'message' => 'Please enter a valid email address.']);
 }
 
-$code = $won ? DISCOUNT_CODE : '';
-$ip   = $_SERVER['REMOTE_ADDR'] ?? '';
+$code      = $won ? DISCOUNT_CODE : '';
+$ip        = $_SERVER['REMOTE_ADDR'] ?? '';
+$emailLow  = strtolower($email);
+$savedTo   = 'mysql';
 
 try {
-    $pdo  = get_db();
-    $stmt = $pdo->prepare('
-        INSERT INTO `game_winners` (`name`, `email`, `score`, `discount_code`, `ip`)
-        VALUES (:name, :email, :score, :code, :ip)
-        ON DUPLICATE KEY UPDATE
-            `name` = VALUES(`name`),
-            `score` = GREATEST(`score`, VALUES(`score`)),
-            `discount_code` = IF(VALUES(`discount_code`) <> "", VALUES(`discount_code`), `discount_code`),
-            `ip` = VALUES(`ip`)
-    ');
-    $stmt->execute([
-        ':name'  => $name,
-        ':email' => strtolower($email),
-        ':score' => $score,
-        ':code'  => $code,
-        ':ip'    => $ip !== '' ? $ip : null,
-    ]);
+    $pdo = get_db();
+
+    // Use standard SELECT + INSERT/UPDATE (avoids MySQL 8 / MariaDB VALUES() and ANSI_QUOTES issues)
+    $check = $pdo->prepare('SELECT `id`, `score`, `discount_code` FROM `game_winners` WHERE `email` = :email LIMIT 1');
+    $check->execute([':email' => $emailLow]);
+    $existing = $check->fetch();
+
+    if ($existing) {
+        $bestScore = max((int)$existing['score'], $score);
+        $bestCode  = $code !== '' ? $code : (string)($existing['discount_code'] ?? '');
+        $upd = $pdo->prepare('
+            UPDATE `game_winners`
+            SET `name` = :name,
+                `score` = :score,
+                `discount_code` = :code,
+                `ip` = :ip,
+                `created_at` = CURRENT_TIMESTAMP
+            WHERE `id` = :id
+        ');
+        $upd->execute([
+            ':name'  => $name,
+            ':score' => $bestScore,
+            ':code'  => $bestCode,
+            ':ip'    => $ip !== '' ? $ip : null,
+            ':id'    => (int)$existing['id'],
+        ]);
+    } else {
+        $ins = $pdo->prepare('
+            INSERT INTO `game_winners` (`name`, `email`, `score`, `discount_code`, `ip`)
+            VALUES (:name, :email, :score, :code, :ip)
+        ');
+        $ins->execute([
+            ':name'  => $name,
+            ':email' => $emailLow,
+            ':score' => $score,
+            ':code'  => $code,
+            ':ip'    => $ip !== '' ? $ip : null,
+        ]);
+    }
 } catch (Throwable $e) {
-    log_db_error($e->getMessage());
+    $savedTo = 'csv';
+    log_db_error('score=' . $score . ' email=' . $emailLow . ' | ' . $e->getMessage());
     if (!save_csv_fallback($name, $email, $score, $code, $ip)) {
         respond(500, ['ok' => false, 'message' => 'Could not save your score. Please try again.']);
     }
@@ -124,6 +149,7 @@ respond(200, [
     'won'      => $won,
     'code'     => $code,
     'discount' => $won ? '10% OFF' : null,
+    'saved_to' => $savedTo,
     'message'  => $won
         ? 'Saved! Your 10% discount code is unlocked below. 🎉'
         : 'Thanks! Your details & score are saved. Try again to reach 500 for 10% OFF!',

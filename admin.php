@@ -86,19 +86,28 @@ if ($isAuthed) {
         $dbError = $ex->getMessage();
     }
 
-    // Also include any CSV fallback players if present
+    // Also include any CSV fallback players so no lead is ever hidden
     $fallbackPlayers = read_csv_rows(__DIR__ . '/data/game_players.csv');
-    if (!$dbConnected && !empty($fallbackPlayers)) {
+    if (!empty($fallbackPlayers)) {
         foreach ($fallbackPlayers as $idx => $fp) {
             $players[] = [
                 'id'            => 'CSV-' . ($idx + 1),
-                'name'          => $fp['name'] ?? '',
+                'name'          => ($fp['name'] ?? '') . ' [CSV]',
                 'email'         => $fp['email'] ?? '',
                 'score'         => (int)($fp['score'] ?? 0),
                 'discount_code' => $fp['discount_code'] ?? '',
                 'ip'            => $fp['ip'] ?? '',
                 'created_at'    => $fp['played_at'] ?? '',
             ];
+        }
+    }
+
+    $lastDbLog = '';
+    $logFile = __DIR__ . '/data/db_error.log';
+    if (is_file($logFile)) {
+        $lines = @file($logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if (!empty($lines)) {
+            $lastDbLog = (string)end($lines);
         }
     }
 
@@ -381,6 +390,10 @@ $filteredSubs = array_values(array_filter($subscribers, function ($s) use ($sear
     <?php if (!$dbConnected): ?>
       <div class="banner banner-err">
         <strong>MySQL connection error:</strong> <?= e($dbError) ?> — Check your credentials in <code>db_config.php</code>. Showing CSV fallback records if any exist.
+      </div>
+    <?php elseif (!empty($lastDbLog)): ?>
+      <div class="banner banner-warn">
+        <strong>Last DB log entry (<code>data/db_error.log</code>):</strong> <?= e($lastDbLog) ?>
       </div>
     <?php endif; ?>
 

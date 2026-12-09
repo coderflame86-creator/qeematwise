@@ -81,7 +81,7 @@ function get_db(): PDO {
             `name` VARCHAR(120) NOT NULL,
             `email` VARCHAR(254) NOT NULL,
             `score` INT UNSIGNED NOT NULL,
-            `discount_code` VARCHAR(40) NOT NULL DEFAULT "",
+            `discount_code` VARCHAR(40) NOT NULL DEFAULT \'\',
             `ip` VARCHAR(45) DEFAULT NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE KEY `uniq_email` (`email`)
