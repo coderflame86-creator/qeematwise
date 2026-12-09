@@ -72,15 +72,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $score = max(0, (int)($_POST['score'] ?? 0));
 $won   = $score >= TARGET_SCORE;
 
-if (!empty($_POST['website'])) {
-    respond(200, [
-        'ok'      => true,
-        'won'     => $won,
-        'code'    => $won ? DISCOUNT_CODE : '',
-        'message' => $won ? 'Congrats! Your 10% discount code is ready.' : 'Thanks for playing! Your score is saved.',
-    ]);
-}
-
 $name  = trim((string)($_POST['name'] ?? ''));
 $email = trim((string)($_POST['email'] ?? ''));
 
